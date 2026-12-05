@@ -1,0 +1,67 @@
+<rml>
+
+    <head>
+        <link type="text/template" href="tpl_menu.rml" />
+        <link type="text/rcss" href="rcss/mcm.rcss" />
+        <script src="lua/mcm_registry.lua"></script>
+        <script src="lua/mcm.lua"></script>
+    </head>
+
+    <body id="mcm_body"
+          template="menu"
+          data-model="thief_goals"
+          shock2-ambient="options"
+          onload="mcm.on_load(document)"
+          onshow="mcm.on_show(document)"
+          onkeydown="mcm.on_keydown(event, document)">
+        <kex_movie src="/menu/movies/menu_bg_4A.webm" looping="1" />
+        <menu_container>
+            <mcm_window>
+                <mcm_header>
+                    <mcm_title>Mod Configuration</mcm_title>
+                    <mcm_active_mod id="mcm_active_title"></mcm_active_mod>
+                    <mcm_status id="mcm_status">Edits cam_user.cfg &amp; user.bnd live</mcm_status>
+                </mcm_header>
+                <mcm_body>
+                    <mcm_sidebar id="mcm_sidebar"></mcm_sidebar>
+                    <mcm_panels id="mcm_panels"></mcm_panels>
+                </mcm_body>
+                <mcm_footer>
+                    <mcm_desc id="mcm_desc">Select a setting to inspect or edit.</mcm_desc>
+                    <mcm_cfgkey id="mcm_cfgkey"></mcm_cfgkey>
+                </mcm_footer>
+            </mcm_window>
+        </menu_container>
+        <menu_actions>
+            <menu_action class="clickable not_binding remains_right" kex-goback onclick="mcm.goback(document)">
+                <kex_cicon value="kscan_escape"/>
+                <kex_cicon value="ijsb_cancel"/>
+                <span class="lbl_sidebar">Save &amp; Back</span>
+                <span class="lbl_panel">Back to Mods</span>
+            </menu_action>
+            <menu_action class="binding remains_right">
+                <kex_cicon value="kscan_escape"/>
+                <kex_cicon value="ijsb_action_right"/>
+                $cancel
+            </menu_action>
+            <menu_action class="clickable not_binding" onclick="mcm.save(document)">
+                <kex_cicon value="kscan_f5"/>
+                <kex_cicon value="ijsb_face_left"/>
+                Save Now
+            </menu_action>
+            <menu_action class="clickable not_binding" onclick="mcm.reset_active_mod(document)">
+                <kex_cicon value="kscan_backspace"/>
+                <kex_cicon value="ijsb_face_up"/>
+                $revert
+            </menu_action>
+            <menu_action class="not_binding">
+                <kex_cicon value="kscan_return"/>
+                <kex_cicon value="ijsb_confirm"/>
+                $select
+            </menu_action>
+            <menu_action class="binding">
+                $bind:binding
+            </menu_action>
+        </menu_actions>
+    </body>
+</rml>

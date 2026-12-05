@@ -1,0 +1,463 @@
+background {
+    decorator: image(menu_bg_4A scale-none);
+}
+
+body {
+    --label-font-size: 25dp;
+    --widget-font-size: 22dp;
+    --widget-color: #fbfbfe;
+    --panel-border: #6b5839;
+    --panel-bg: #07090ee6;
+    --sidebar-bg: #0c0f16cc;
+    --row-border: #2c271d;
+    --row-bg: #10141cbb;
+}
+
+mcm_window {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 1520dp;
+    height: 940dp;
+    margin-left: auto;
+    margin-right: auto;
+    margin-top: 40dp;
+    background-color: var(--panel-bg);
+    border: 2dp var(--panel-border);
+    border-radius: 14dp;
+}
+
+mcm_header {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 76dp;
+    padding-left: 32dp;
+    padding-right: 32dp;
+    border-bottom: 1dp var(--panel-border);
+    background-color: #0b0e14dd;
+}
+
+mcm_title {
+    display: block;
+    font-size: 28pt;
+    font-weight: bold;
+    color: var(--title-color);
+    font-effect: var(--title-font-effect);
+    margin-right: 28dp;
+}
+
+mcm_active_mod {
+    display: block;
+    flex-grow: 1;
+    font-size: 22pt;
+    color: var(--button-active-color);
+}
+
+mcm_status {
+    display: block;
+    font-family: var(--alt-font-family);
+    font-size: 16pt;
+    color: var(--disabled-color);
+    text-align: right;
+}
+
+mcm_body {
+    display: flex;
+    flex-direction: row;
+    flex-grow: 1;
+    height: 740dp;
+}
+
+/* Left sidebar: Mod list */
+
+mcm_sidebar {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 12dp;
+    width: 430dp;
+    padding: 20dp;
+    border-right: 1dp var(--panel-border);
+    background-color: var(--sidebar-bg);
+    overflow-y: auto;
+    clip: auto;
+}
+
+mcm_mod_item {
+    box-sizing: border-box;
+    tab-index: auto;
+    nav: auto;
+    display: flex;
+    align-items: center;
+    width: 390dp;
+    min-height: 58dp;
+    padding: 12dp 18dp;
+    border: 1dp var(--row-border);
+    border-radius: 10dp;
+    background-color: var(--row-bg);
+    color: var(--button-color);
+    font-size: 19pt;
+    line-height: 1.25;
+}
+
+mcm_mod_item:hover,
+mcm_mod_item:focus {
+    border-color: var(--button-focus-color);
+    color: var(--button-focus-color);
+}
+
+mcm_mod_item.active {
+    border-color: var(--button-active-color);
+    color: var(--button-active-color);
+    background-color: #191d24e6;
+}
+
+mcm_mod_item.active:focus {
+    border-color: var(--alt-button-color);
+    color: var(--alt-button-color);
+}
+
+mcm_sidebar_sep {
+    display: block;
+    width: 390dp;
+    height: 1dp;
+    margin: 4dp 0dp;
+    background-color: var(--panel-border);
+}
+
+/* Right pane: Active mod settings */
+
+mcm_panels {
+    box-sizing: border-box;
+    display: block;
+    flex-grow: 1;
+    padding: 20dp 28dp 20dp 28dp;
+    overflow-y: auto;
+    clip: auto;
+}
+
+mcm_panel {
+    display: none;
+    flex-direction: column;
+}
+
+mcm_panel.active {
+    display: flex;
+}
+
+mcm_subtitle {
+    display: block;
+    margin-bottom: 12dp;
+    font-family: var(--alt-font-family);
+    font-size: 16pt;
+    color: var(--color);
+}
+
+mcm_section {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    height: 44dp;
+    margin-top: 10dp;
+    margin-bottom: 12dp;
+    padding-left: 12dp;
+    border-bottom: 1dp var(--panel-border);
+    font-family: var(--alt-font-family);
+    font-size: 18pt;
+    line-height: 44dp;
+    color: var(--title-color);
+}
+
+/* Setting rows (booleans, ints, enums) */
+
+mcm_row {
+    box-sizing: border-box;
+    tab-index: auto;
+    nav: auto;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    min-height: 66dp;
+    margin-bottom: 12dp;
+    padding: 10dp 26dp;
+    border: 1dp var(--row-border);
+    border-radius: 12dp;
+    background-color: var(--row-bg);
+    color: var(--button-color);
+    font-size: var(--label-font-size);
+    line-height: 1.2;
+}
+
+mcm_row:hover,
+mcm_row:focus {
+    border-color: var(--button-focus-color);
+    color: var(--button-focus-color);
+}
+
+mcm_row:active {
+    border-color: var(--button-active-color);
+    color: var(--button-active-color);
+}
+
+mcm_label {
+    display: block;
+    flex-grow: 1;
+}
+
+mcm_bool_text {
+    display: block;
+    margin-right: 18dp;
+    font-size: var(--widget-font-size);
+    color: var(--disabled-color);
+}
+
+mcm_row.checked mcm_bool_text {
+    color: var(--button-active-color);
+}
+
+mcm_row:not(.checked) mcm_bool_text .on_lbl {
+    display: none;
+}
+
+mcm_row.checked mcm_bool_text .off_lbl {
+    display: none;
+}
+
+mcm_checkbox {
+    display: block;
+    width: 24dp;
+    height: 24dp;
+}
+
+mcm_checkbox div {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+mcm_row:not(.checked) mcm_checkbox .checked {
+    display: none;
+}
+
+mcm_row.checked mcm_checkbox .unchecked {
+    display: none;
+}
+
+mcm_checkbox .unchecked {
+    decorator: image(checkbox_empty_idle scale-none);
+}
+
+mcm_checkbox .checked {
+    decorator: image(checkbox_valid_idle scale-none);
+}
+
+mcm_row:hover mcm_checkbox .unchecked,
+mcm_row:focus mcm_checkbox .unchecked {
+    decorator: image(checkbox_empty_hover scale-none);
+}
+
+mcm_row:hover mcm_checkbox .checked,
+mcm_row:focus mcm_checkbox .checked {
+    decorator: image(checkbox_valid_hover scale-none);
+}
+
+mcm_row:active mcm_checkbox .unchecked {
+    decorator: image(checkbox_empty_select scale-none);
+}
+
+mcm_row:active mcm_checkbox .checked {
+    decorator: image(checkbox_valid_select scale-none);
+}
+
+/* Stepper (int & enum) */
+
+mcm_stepper {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 390dp;
+    height: 48dp;
+}
+
+mcm_arrow {
+    display: block;
+    width: 40dp;
+    height: 48dp;
+}
+
+mcm_arrow.dec {
+    decorator: image(arrow_left_idle scale-none);
+}
+
+mcm_arrow.dec:hover {
+    decorator: image(arrow_left_hover scale-none);
+}
+
+mcm_arrow.dec:active {
+    decorator: image(arrow_left_select scale-none);
+}
+
+mcm_arrow.inc {
+    decorator: image(arrow_right_idle scale-none);
+}
+
+mcm_arrow.inc:hover {
+    decorator: image(arrow_right_hover scale-none);
+}
+
+mcm_arrow.inc:active {
+    decorator: image(arrow_right_select scale-none);
+}
+
+mcm_value {
+    display: block;
+    flex-grow: 1;
+    height: 44dp;
+    margin-left: 8dp;
+    margin-right: 8dp;
+    border: 1dp var(--button-color);
+    border-radius: 8dp;
+    color: var(--widget-color);
+    font-size: var(--widget-font-size);
+    line-height: 44dp;
+    text-align: center;
+}
+
+mcm_row:hover mcm_value,
+mcm_row:focus mcm_value {
+    border-color: var(--button-focus-color);
+}
+
+mcm_row:active mcm_value {
+    border-color: var(--button-active-color);
+}
+
+/* Keybind rows using native <shock2_bind> */
+
+.mcm_bind_wrap {
+    display: block;
+    width: 100%;
+    margin-bottom: 12dp;
+}
+
+shock2_bind {
+    box-sizing: border-box;
+    tab-index: auto;
+    nav: auto;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    min-height: 66dp;
+    padding: 10dp 26dp;
+    border: 1dp var(--row-border);
+    border-radius: 12dp;
+    background-color: var(--row-bg);
+    color: var(--button-color);
+    font-size: var(--label-font-size);
+    line-height: 1.2;
+}
+
+shock2_bind:focus,
+shock2_bind:hover {
+    border-color: var(--button-focus-color);
+    color: var(--button-focus-color);
+}
+
+shock2_bind:active {
+    border-color: var(--button-active-color);
+    color: var(--button-active-color);
+}
+
+shock2_bind:editing {
+    background-color: #133305;
+    border-color: var(--button-active-color);
+}
+
+shock2_bindlabel {
+    display: block;
+    flex-grow: 1;
+}
+
+shock2_bindbuttons {
+    display: block;
+}
+
+shock2_bindkey {
+    border: 4dp #696969;
+    border-radius: 6dp;
+    background-color: #595959;
+    padding-left: 6dp;
+    padding-right: 6dp;
+    color: #cdcdcd;
+    font-family: "Atkinson Hyperlegible Next";
+    font-size: 20pt;
+}
+
+/* Footer description & key hint */
+
+mcm_footer {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 82dp;
+    padding-left: 32dp;
+    padding-right: 32dp;
+    border-top: 1dp var(--panel-border);
+    background-color: #0b0e14dd;
+}
+
+mcm_desc {
+    display: block;
+    flex-grow: 1;
+    font-family: var(--alt-font-family);
+    font-size: 17pt;
+    color: var(--color);
+    margin-right: 24dp;
+}
+
+mcm_cfgkey {
+    display: block;
+    font-family: "Atkinson Hyperlegible Next";
+    font-size: 15pt;
+    color: var(--disabled-color);
+    text-align: right;
+}
+
+/* Bottom action bar & binding state */
+
+menu_action.clickable {
+    color: var(--button-color);
+}
+
+menu_action.clickable:hover,
+menu_action.clickable:focus {
+    color: var(--button-focus-color);
+}
+
+menu_action.binding {
+    display: none;
+}
+
+body:not(.in_panel) menu_action .lbl_panel {
+    display: none;
+}
+
+body.in_panel menu_action .lbl_sidebar {
+    display: none;
+}
+
+@media (theme: binding) {
+    menu_action.not_binding {
+        display: none;
+    }
+
+    menu_action.binding {
+        display: block;
+    }
+}
