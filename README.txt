@@ -60,6 +60,14 @@ Extending MCM for Other Mods
 
 Changelog
 ---------
+v1.0.1
+  - Fixed Back navigation and key handling in the Mod Configuration Menu
+    failing with an unsupported RmlUi element check, restoring two-level
+    Back (settings panel to mod list, then save and exit) for keyboard and
+    controller.
+  - Fixed settings panel focus detection so pressing Back inside a mod tab
+    reliably returns focus to the active mod in the sidebar.
+
 v1.0.0
   - Initial release: in-game Mod Configuration Menu accessible from
     Main Menu -> Extras for editing cam_user.cfg booleans, numbers, floats,

@@ -165,10 +165,20 @@ function mcm.get_item_from_element(ele)
     return mod_def, mod_def.items[item_idx]
 end
 
+function mcm.is_editing_bind(doc, focused)
+    if focused ~= nil and focused.Matches ~= nil and focused:Matches(":editing") then
+        return true
+    end
+    if doc ~= nil and doc:QuerySelector("shock2_bind:editing") ~= nil then
+        return true
+    end
+    return false
+end
+
 function mcm.is_in_panel(ele)
     local cur = ele
     while cur ~= nil do
-        if cur.id == "mcm_panels" then
+        if cur.tag_name == "mcm_panels" or cur.tag_name == "mcm_panel" then
             return true
         end
         cur = cur.parent_node
@@ -549,7 +559,7 @@ end
 
 function mcm.goback(doc)
     local focused = rmlui.contexts.main.focus_element
-    if focused ~= nil and focused:IsPseudoClassSet("editing") then
+    if mcm.is_editing_bind(doc, focused) then
         return
     end
     if mcm.is_in_panel(focused) then
@@ -652,10 +662,11 @@ end
 
 function mcm.on_keydown(ev, doc)
     local focused = rmlui.contexts.main.focus_element
-    if focused ~= nil then
-        if focused:IsPseudoClassSet("editing") or focused.tag_name == "shock2_bind" then
-            return
-        end
+    if mcm.is_editing_bind(doc, focused) then
+        return
+    end
+    if focused ~= nil and focused.tag_name == "shock2_bind" then
+        return
     end
 
     local key = ev.parameters["key_identifier"]
