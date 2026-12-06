@@ -30,7 +30,8 @@ install individually.
 ### Pre-configured External Mods (Installed Separately)
 
 These mods are **not** bundled with MCM — download and install any you want
-to use from their own repositories:
+to use from their own repositories. Their config pages appear automatically when
+the matching `.kpf` mod is installed and enabled in **Extras** → **Mods**:
 
 - **[Commitment Issues](https://github.com/Aftonstjarna/thief-commitment-issues):**
   guarded quicksave/quickload binds, enable toggles, HP % thresholds, enemy
@@ -108,11 +109,93 @@ Thief The Dark Project Remastered/
 
 ## Extending MCM for Other Mods
 
+MCM discovers enabled `.kpf` mods automatically through KEX's `shock2_mods`
+list (`Extras` → `Mods`). External mod authors can register a config page with
+no filename collisions using any of the options below:
+
+### 1. Self-contained inside your `.kpf` (Recommended)
+
+Because KEX mounts each enabled `mods/<your_mod>.kpf` archive under
+`mods/<your_mod>/`, you can place an `mcm.rml` file directly at the root of
+your `.kpf` (no `-local` files needed). When **Mod Config** opens, MCM loads
+`mods/<your_mod>/mcm.rml` and runs its script block:
+
+```xml
+<!-- mods/my_cool_mod.kpf -> mcm.rml -->
+<rml>
+    <head>
+        <script src="mcm.lua"></script>
+    </head>
+    <body></body>
+</rml>
+```
+
+```lua
+-- mods/my_cool_mod.kpf -> mcm.lua
+if mcm_registry and mcm_registry.register then
+    mcm_registry.register({
+        id = "my_cool_mod",
+        title = "My Cool Mod",
+        subtitle = "Short description shown in MCM",
+        items = {
+            { type = "header", label = "Booleans (cam_user.cfg)" },
+            {
+                type = "bool",
+                var = "my_mod_enabled",
+                label = "Enable My Mod",
+                default = 1,
+                desc = "Toggles my mod on or off."
+            },
+            { type = "header", label = "Keybinds (user.bnd)" },
+            {
+                type = "bind",
+                filter = "kbm",
+                label = "Trigger Action",
+                command = "set my_mod_trigger 1",
+                desc = "Hotkey written to user.bnd."
+            }
+        }
+    })
+end
+```
+
+Supported item types:
+- `header` (`label`)
+- `bool` (`var`, `label`, `default`, `desc`)
+- `flag` (`var`, `label`, `default`, `desc` — bare flag such as `new_mantle`)
+- `int` (`var`, `label`, `default`, `min`, `max`, `step`, `prefix`, `suffix`, `zero_label`, `desc`)
+- `enum` (`var`, `label`, `default`, `options = { { value, "Label" }, ... }`, `desc`)
+- `choice` (`var`, `label`, `default_idx`, `options = { { value_or_nil, "Label" }, ... }`, `desc`)
+- `bind` (`filter = "kbm" | "gamepad"`, `label`, `command`, `desc`)
+
+If your mod is disabled later in **Extras** → **Mods**, MCM hides its page
+automatically.
+
+### 2. Per-mod `-local` Lua script
+
+For users or authors distributing loose `-local` files, MCM also runs
+`require("mcm_<your_mod>")` for each enabled mod `<your_mod>.kpf`. Place your
+registration file at `local/luamod/mcm_<your_mod>.lua`.
+
+### 3. Direct / legacy
+
 - Edit `local/menu/lua/mcm_registry.lua` directly, or
-- Ship a `luamod/mcm_addons.lua` script inside another `.kpf` mod that calls
-  `mcm_registry.register({...})`.
+- Provide `luamod/mcm_addons.lua` (`local/luamod/mcm_addons.lua` or inside one
+  `.kpf` archive).
 
 ## Changelog
+
+### v1.1.0
+- Added dynamic multi-mod registration: external `.kpf` mods can ship a
+  self-contained `mcm.rml` (+ optional `mcm.lua`) loaded directly via
+  `rmlui.contexts.main:LoadDocument` and `UnloadDocument`, or a per-mod
+  `local/luamod/mcm_<mod>.lua` script, without filename collisions. Legacy
+  `luamod/mcm_addons.lua` also resets `package.loaded` so repeated opens
+  re-run cleanly.
+- Added automatic enabled-only filtering using KEX's `shock2_mods` list so
+  pre-configured and dynamically registered external mod pages appear only when
+  their matching `.kpf` is enabled in **Extras** → **Mods** (**Engine Tweaks**
+  remains pinned and always visible).
 
 ### v1.0.3
 - Bundled a single-key in-game HUD toggle (**Toggle HUD** for KBM and Gamepad)

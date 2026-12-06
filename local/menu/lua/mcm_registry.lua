@@ -1,15 +1,32 @@
 -- Mod Configuration Menu (MCM) Registry
 -- Declarative list of mods and their cam_user.cfg / user.bnd settings.
--- External mods can also register pages by providing luamod/mcm_addons.lua,
--- which calls mcm_registry.register({...}).
+-- External mods can register pages dynamically via:
+--   1. Self-contained mods/<mod>.kpf: mcm.rml (+ optional mcm.lua) calling mcm_registry.register({...})
+--   2. Per-mod -local script: local/luamod/mcm_<mod>.lua calling mcm_registry.register({...})
+--   3. Legacy shared script: luamod/mcm_addons.lua calling mcm_registry.register({...})
 
 mcm_registry = {
-    mods = {}
+    mods = {},
+    _loading_mod = nil
 }
 
+function mcm_registry.sanitize_id(id)
+    local clean = string.gsub(tostring(id or ""), "[^A-Za-z0-9_%-]", "_")
+    return clean
+end
+
 function mcm_registry.register(mod_def)
-    if type(mod_def) ~= "table" or not mod_def.id or not mod_def.title then
+    if type(mod_def) ~= "table"
+        or type(mod_def.id) ~= "string" or mod_def.id == ""
+        or type(mod_def.title) ~= "string" or mod_def.title == "" then
         return
+    end
+    mod_def.id = mcm_registry.sanitize_id(mod_def.id)
+    if mod_def.id == "" then
+        return
+    end
+    if mcm_registry._loading_mod ~= nil and mod_def.mod_kpf == nil and mod_def.always_visible ~= true then
+        mod_def.mod_kpf = mcm_registry._loading_mod
     end
     for i, existing in ipairs(mcm_registry.mods) do
         if existing.id == mod_def.id then
@@ -22,6 +39,7 @@ end
 
 mcm_registry.register({
     id = "commitment_issues",
+    mod_kpf = "commitment_issues",
     title = "Commitment Issues",
     subtitle = "Quicksave & quickload restrictions based on HP and enemy alert state",
     items = {
@@ -120,6 +138,7 @@ mcm_registry.register({
 
 mcm_registry.register({
     id = "safe_autosave",
+    mod_kpf = "safe_autosave",
     title = "Safe Autosave",
     subtitle = "Periodic autosave when alive, healthy, and out of danger",
     items = {
@@ -201,6 +220,7 @@ mcm_registry.register({
 
 mcm_registry.register({
     id = "detect_notify",
+    mod_kpf = "detect_notify",
     title = "Detection Notification",
     subtitle = "On-screen alert when Ghost / undetected status is lost",
     items = {
@@ -230,6 +250,7 @@ mcm_registry.register({
 
 mcm_registry.register({
     id = "mid_mission_stats",
+    mod_kpf = "mid_mission_stats",
     title = "Mid-Mission Stats",
     subtitle = "View live Mission & Campaign stats mid-level",
     items = {
@@ -257,6 +278,7 @@ mcm_registry.register({
     subtitle = "UI scaling, HUD, subtitles, graphics, frame pacing, movement, and AI tracing in cam_user.cfg",
     pinned = true,
     pin_order = 1,
+    always_visible = true,
     items = {
         { type = "header", label = "UI Scaling (cam_user.cfg)" },
         {
@@ -657,4 +679,7 @@ mcm_registry.register({
 })
 
 -- Allow external .kpf mods to append/override pages via luamod/mcm_addons.lua
+if package and package.loaded then
+    package.loaded["mcm_addons"] = nil
+end
 pcall(require, "mcm_addons")

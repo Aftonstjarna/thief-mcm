@@ -5,6 +5,16 @@
 
 mcm = {
     active_mod_idx = 1,
+    visible_mods = {},
+    enabled_mods = nil,
+    probed_mods = {},
+    rendered_sig = nil,
+    SKIP_PROBE_MODS = {
+        ["t1fixed"] = true,
+        ["thiefee"] = true,
+        ["t1rsfx"] = true,
+        ["thief-mcm"] = true
+    },
     vars = {},
     var_index = {},
     values = {},
@@ -17,6 +27,148 @@ mcm = {
         "inv_item_timeout"
     }
 }
+
+function mcm.normalize_mod_slug(raw_name)
+    if type(raw_name) ~= "string" or raw_name == "" then
+        return nil, false, false
+    end
+    local s = raw_name
+    local disabled_prefix = false
+    if string.sub(s, 1, 1) == "*" then
+        disabled_prefix = true
+        s = string.sub(s, 2)
+    end
+    local is_kpf = false
+    local lower = string.lower(s)
+    if string.sub(lower, 1, 10) == "kpf:/mods/" then
+        is_kpf = true
+        s = string.sub(s, 11)
+    elseif string.sub(lower, 1, 5) == "mods/" then
+        is_kpf = true
+        s = string.sub(s, 6)
+    end
+    lower = string.lower(s)
+    if string.sub(lower, -4) == ".kpf" or string.sub(lower, -4) == ".zip" then
+        is_kpf = true
+        s = string.sub(s, 1, -5)
+    end
+    if s == "" or not string.match(s, "^[A-Za-z0-9_%-]+$") then
+        return nil, false, false
+    end
+    return s, disabled_prefix, is_kpf
+end
+
+function mcm.probe_installed_mods(doc)
+    if doc == nil
+        or not (shock2 and shock2.mods_enable)
+        or not (rmlui and rmlui.contexts and rmlui.contexts.main) then
+        return nil, {}
+    end
+    pcall(shock2.mods_enable, "")
+
+    local probe_host = doc:GetElementById("mcm_probe_host")
+    if probe_host == nil then
+        return nil, {}
+    end
+
+    local enabled_map = {}
+    local enabled_list = {}
+    local ok = pcall(function()
+        probe_host.inner_rml = '<div data-model="shock2_mods"><span class="mcm_mod_probe" data-for="installed_mods" data-attr-modname="it.name" data-class-enabled="it.enabled"></span></div>'
+        rmlui.contexts.main:Update()
+        local spans = probe_host:GetElementsByTagName("span")
+        for _, ele in ipairs(spans or {}) do
+            local raw = ele.attributes and ele.attributes.modname
+            local is_enabled = ele.IsClassSet ~= nil and ele:IsClassSet("enabled")
+            local slug, disabled_prefix, is_kpf = mcm.normalize_mod_slug(raw)
+            if slug ~= nil and is_enabled and not disabled_prefix then
+                local key = string.lower(slug)
+                if not enabled_map[key] then
+                    enabled_map[key] = true
+                    table.insert(enabled_list, {
+                        slug = slug,
+                        key = key,
+                        is_kpf = is_kpf
+                    })
+                end
+            end
+        end
+    end)
+
+    probe_host.inner_rml = ""
+    if not ok then
+        return nil, {}
+    end
+    return enabled_map, enabled_list
+end
+
+function mcm.load_dynamic_addons(enabled_list)
+    local ctx = rmlui and rmlui.contexts and rmlui.contexts.main or nil
+    for _, entry in ipairs(enabled_list or {}) do
+        if not mcm.SKIP_PROBE_MODS[entry.key] and not mcm.probed_mods[entry.key] then
+            mcm.probed_mods[entry.key] = true
+            mcm_registry._loading_mod = entry.key
+
+            if entry.is_kpf and ctx ~= nil and ctx.LoadDocument ~= nil then
+                local ok, addon_doc = pcall(function()
+                    return ctx:LoadDocument("mods/" .. entry.slug .. "/mcm.rml")
+                end)
+                if ok and addon_doc ~= nil then
+                    if ctx.UnloadDocument ~= nil then
+                        pcall(function() ctx:UnloadDocument(addon_doc) end)
+                    elseif addon_doc.Close ~= nil then
+                        pcall(function() addon_doc:Close() end)
+                    end
+                end
+            end
+
+            local mod_req = "mcm_" .. entry.slug
+            if package and package.loaded then
+                package.loaded[mod_req] = nil
+                if entry.key ~= entry.slug then
+                    package.loaded["mcm_" .. entry.key] = nil
+                end
+            end
+            pcall(require, mod_req)
+            if entry.key ~= entry.slug then
+                pcall(require, "mcm_" .. entry.key)
+            end
+
+            mcm_registry._loading_mod = nil
+        end
+    end
+end
+
+function mcm.is_mod_visible(mod_def, enabled_map)
+    if mod_def.always_visible == true or mod_def.mod_kpf == nil or enabled_map == nil then
+        return true
+    end
+    if type(mod_def.mod_kpf) == "string" then
+        return enabled_map[string.lower(mod_def.mod_kpf)] == true
+    end
+    if type(mod_def.mod_kpf) == "table" then
+        for _, kpf in ipairs(mod_def.mod_kpf) do
+            if type(kpf) == "string" and enabled_map[string.lower(kpf)] == true then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+function mcm.rebuild_visible_mods(enabled_map)
+    mcm.sort_mods()
+    local vis = {}
+    local sig_parts = {}
+    for _, mod_def in ipairs(mcm_registry.mods) do
+        if mcm.is_mod_visible(mod_def, enabled_map) then
+            table.insert(vis, mod_def)
+            table.insert(sig_parts, tostring(mod_def.id) .. ":" .. tostring(mod_def.title) .. ":" .. tostring(#(mod_def.items or {})))
+        end
+    end
+    mcm.visible_mods = vis
+    return table.concat(sig_parts, "|")
+end
 
 function mcm.escape_xml(s)
     local str = tostring(s or "")
@@ -52,7 +204,7 @@ function mcm.build_var_table()
     mcm.values = {}
     mcm.var_rows = {}
 
-    for _, mod_def in ipairs(mcm_registry.mods) do
+    for _, mod_def in ipairs(mcm.visible_mods) do
         if mod_def.items then
             for _, item in ipairs(mod_def.items) do
                 if item.var and (item.type == "bool" or item.type == "flag" or item.type == "int" or item.type == "enum" or item.type == "choice") then
@@ -107,7 +259,7 @@ function mcm.update_var_ui(doc, var_idx)
         return
     end
     for _, ref in ipairs(rows) do
-        local mod_def = mcm_registry.mods[ref.mod_idx]
+        local mod_def = mcm.visible_mods[ref.mod_idx]
         local item = mod_def and mod_def.items and mod_def.items[ref.item_idx]
         if item ~= nil then
             if item.type == "bool" or item.type == "flag" then
@@ -333,7 +485,7 @@ function mcm.get_item_from_element(ele)
     if not mod_idx or not item_idx then
         return nil, nil
     end
-    local mod_def = mcm_registry.mods[mod_idx]
+    local mod_def = mcm.visible_mods[mod_idx]
     if not mod_def or not mod_def.items then
         return nil, nil
     end
@@ -533,7 +685,7 @@ function mcm.render_ui(doc)
     local panel_parts = {}
 
     local prev_pinned = false
-    for m_idx, mod_def in ipairs(mcm_registry.mods) do
+    for m_idx, mod_def in ipairs(mcm.visible_mods) do
         local is_pinned = (mod_def.pinned == true)
         if prev_pinned and not is_pinned then
             table.insert(side_parts, '<mcm_sidebar_sep></mcm_sidebar_sep>')
@@ -641,12 +793,12 @@ function mcm.render_ui(doc)
 end
 
 function mcm.select_mod(doc, idx, focus_first)
-    if doc == nil or #mcm_registry.mods == 0 then
+    if doc == nil or #mcm.visible_mods == 0 then
         return
     end
     if idx < 1 then
-        idx = #mcm_registry.mods
-    elseif idx > #mcm_registry.mods then
+        idx = #mcm.visible_mods
+    elseif idx > #mcm.visible_mods then
         idx = 1
     end
 
@@ -656,8 +808,8 @@ function mcm.select_mod(doc, idx, focus_first)
         thief.meta_snd_play("select")
     end
 
-    local active_mod = mcm_registry.mods[idx]
-    for i, mod_def in ipairs(mcm_registry.mods) do
+    local active_mod = mcm.visible_mods[idx]
+    for i, mod_def in ipairs(mcm.visible_mods) do
         local tab = doc:GetElementById("mcm_tab_" .. mod_def.id)
         if tab ~= nil then
             tab:SetClass("active", i == idx)
@@ -697,10 +849,10 @@ function mcm.select_mod(doc, idx, focus_first)
 end
 
 function mcm.focus_active_tab(doc)
-    if doc == nil or #mcm_registry.mods == 0 then
+    if doc == nil or #mcm.visible_mods == 0 then
         return
     end
-    local active_mod = mcm_registry.mods[mcm.active_mod_idx]
+    local active_mod = mcm.visible_mods[mcm.active_mod_idx]
     if active_mod ~= nil then
         local tab = doc:GetElementById("mcm_tab_" .. active_mod.id)
         if tab ~= nil then
@@ -724,20 +876,20 @@ function mcm.goback(doc)
 end
 
 function mcm.cycle_mod(doc, dir)
-    if #mcm_registry.mods == 0 then
+    if #mcm.visible_mods == 0 then
         return
     end
     thief.meta_snd_play("select")
-    local next_idx = ((mcm.active_mod_idx - 1 + dir) % #mcm_registry.mods) + 1
+    local next_idx = ((mcm.active_mod_idx - 1 + dir) % #mcm.visible_mods) + 1
     mcm.select_mod(doc, next_idx, false)
-    local tab = doc:GetElementById("mcm_tab_" .. mcm_registry.mods[next_idx].id)
+    local tab = doc:GetElementById("mcm_tab_" .. mcm.visible_mods[next_idx].id)
     if tab ~= nil then
         tab:Focus()
     end
 end
 
 function mcm.reset_active_mod(doc)
-    local mod_def = mcm_registry.mods[mcm.active_mod_idx]
+    local mod_def = mcm.visible_mods[mcm.active_mod_idx]
     if not mod_def or not mod_def.items then
         return
     end
@@ -814,11 +966,42 @@ function mcm.attach_sounds(doc)
     end
 end
 
+function mcm.discover_and_refresh(doc)
+    local prev_mod = mcm.visible_mods[mcm.active_mod_idx]
+    local prev_id = prev_mod and prev_mod.id or nil
+
+    local enabled_map, enabled_list = mcm.probe_installed_mods(doc)
+    mcm.enabled_mods = enabled_map
+    mcm.load_dynamic_addons(enabled_list)
+    local sig = mcm.rebuild_visible_mods(enabled_map)
+
+    if sig ~= mcm.rendered_sig then
+        mcm.rendered_sig = sig
+        mcm.build_var_table()
+        mcm.render_ui(doc)
+        mcm.attach_sounds(doc)
+        mcm.update_ui(doc)
+
+        local next_idx = 1
+        if prev_id ~= nil then
+            for i, mod_def in ipairs(mcm.visible_mods) do
+                if mod_def.id == prev_id then
+                    next_idx = i
+                    break
+                end
+            end
+        end
+        mcm.active_mod_idx = next_idx
+    end
+end
+
 function mcm.on_load(doc)
     if mcm_store and not mcm_store.boot_applied then
         mcm_store.boot_apply()
     end
-    mcm.sort_mods()
+    local init_enabled = (shock2 and shock2.mods_enable) and {} or nil
+    mcm.enabled_mods = init_enabled
+    mcm.rendered_sig = mcm.rebuild_visible_mods(init_enabled)
     mcm.build_var_table()
     mcm.render_ui(doc)
     mcm.attach_sounds(doc)
@@ -827,6 +1010,7 @@ function mcm.on_load(doc)
 end
 
 function mcm.on_show(doc)
+    mcm.discover_and_refresh(doc)
     mcm.sync_from_cfg(doc)
     mcm.select_mod(doc, mcm.active_mod_idx or 1, false)
     if mcm.dirty then
