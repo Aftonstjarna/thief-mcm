@@ -13,19 +13,35 @@ https://github.com/user-attachments/assets/36413023-b448-4cb1-9acf-6161fad2a43f
 
 ## Built-in Mod Pages
 
+MCM includes **Engine Tweaks** and the bundled **Toggle HUD** script out of the
+box. The other pages provide configuration menus for separate mods that you
+install individually.
+
+### Included in MCM
+
 - **Engine Tweaks** (pinned at top): UI scale factor/multiples, integer UI
   scaling, status HUD height/margin, item icon height & auto-hide timer, Toggle
-  HUD hotkey (KBM & Gamepad) with **Hide Crosshair with HUD** option, subtitle
-  font/sizing, texture/lightmap filtering & mipmaps, classic model detail,
-  fog/weather/sky/bloom tweaks, `slowframe` min frame time, physics rate, jump
-  speed boost, enhanced mantling, rope lengths, corpse physics, AI body tracing,
-  and console edit keybind.
-- **Commitment Issues:** guarded quicksave/quickload binds, enable toggles,
-  HP % thresholds, enemy alert thresholds, and notice display.
-- **Detection Notification:** detector name toggle and display duration.
-- **Mid-Mission Stats:** keyboard/mouse and gamepad keybinds.
-- **Safe Autosave:** start/HUD notification toggles, interval, save slot, and
-  shared HP/alert safety thresholds.
+  HUD hotkey (KBM & Gamepad, requires `thief-mcm.kpf` enabled) with **Hide
+  Crosshair with HUD** option, subtitle font/sizing, texture/lightmap filtering
+  & mipmaps, classic model detail, fog/weather/sky/bloom tweaks, `slowframe` min
+  frame time, physics rate, jump speed boost, enhanced mantling, rope lengths,
+  corpse physics, AI body tracing, and console edit keybind.
+
+### Pre-configured External Mods (Installed Separately)
+
+These mods are **not** bundled with MCM — download and install any you want
+to use from their own repositories:
+
+- **[Commitment Issues](https://github.com/Aftonstjarna/thief-commitment-issues):**
+  guarded quicksave/quickload binds, enable toggles, HP % thresholds, enemy
+  alert thresholds, and notice display.
+- **[Detection Notification](https://github.com/Aftonstjarna/thief-detect-notify):**
+  detector name toggle and display duration.
+- **[Mid-Mission Stats](https://github.com/Aftonstjarna/thief-mid-mission-stats):**
+  keyboard/mouse and gamepad keybinds.
+- **[Safe Autosave](https://github.com/Aftonstjarna/thief-safe-autosave):**
+  start/HUD notification toggles, interval, save slot, and shared HP/alert
+  safety thresholds.
 
 ## Included Files
 
@@ -133,8 +149,11 @@ Thief The Dark Project Remastered/
 - Includes a pinned **Engine Tweaks** page (UI scaling, HUD visibility/sizing,
   subtitle font/options, texture/lightmap filtering, atmosphere/bloom,
   `slowframe`, physics, jump boost, and AI tracing) plus alphabetically sorted
-  pages for **Commitment Issues**, **Detection Notification**, **Mid-Mission
-  Stats**, and **Safe Autosave**.
+  config pages for external mods:
+  **[Commitment Issues](https://github.com/Aftonstjarna/thief-commitment-issues)**,
+  **[Detection Notification](https://github.com/Aftonstjarna/thief-detect-notify)**,
+  **[Mid-Mission Stats](https://github.com/Aftonstjarna/thief-mid-mission-stats)**,
+  and **[Safe Autosave](https://github.com/Aftonstjarna/thief-safe-autosave)**.
 - Supports keyboard and controller two-level Back navigation (settings panel to
   mod list, then save and exit) and external mod registration via
   `luamod/mcm_addons.lua`.
