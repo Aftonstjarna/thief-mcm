@@ -19,8 +19,8 @@ install individually.
 
 ### Included in MCM
 
-- **Engine Tweaks** (pinned at top): Default Startup FM (Last Played, Base Thief
-  Gold, or any installed `.kpf` / Steam Workshop FM), UI scale factor/multiples,
+- **Engine Tweaks** (pinned at top): Default Startup FM (Last Played, The Dark
+  Project, or any installed `.kpf` / Steam Workshop FM), UI scale factor/multiples,
   integer UI scaling, status HUD height/margin, item icon height & auto-hide
   timer, Toggle HUD hotkey (KBM & Gamepad, requires `thief-mcm.kpf` enabled)
   with **Hide Crosshair with HUD** option, subtitle font/sizing,
@@ -111,7 +111,9 @@ Thief The Dark Project Remastered/
         └── mcm.rml
 ```
 
-![Example local folder layout](docs/local-folder-layout.jpg)
+### Why `local/` and `-local` are required
+
+KEX mounts each archive in `mods/` under a `mods/<name>/` prefix, so a `.kpf` mod cannot override KEX's root menu screens (`menu/main.rml`, `menu/main_extras.rml`, `menu/mcm.rml`, `menu/lua/campaign.lua`). Passing `-local` mounts `<game_dir>/local/` onto the KEX virtual filesystem root at startup, letting MCM update those menu files without modifying `base.kpf`. External mods do not need `-local` files because MCM loads each enabled mod's `mcm.rml` directly from its own `mods/<slug>/` path.
 
 ## Extending MCM for Other Mods
 
@@ -168,7 +170,7 @@ end
 Supported item types:
 - `header` (`label`)
 - `bool` (`var`, `label`, `default`, `desc`)
-- `flag` (`var`, `label`, `default`, `desc` — bare flag such as `new_mantle`)
+- `flag` (`var`, `label`, `default`, `desc` — presence-based flag toggled with `set`/`unset`)
 - `int` (`var`, `label`, `default`, `min`, `max`, `step`, `prefix`, `suffix`, `zero_label`, `desc`)
 - `enum` (`var`, `label`, `default`, `options = { { value, "Label" }, ... }`, `desc`)
 - `choice` (`var`, `label`, `default_idx`, `options = { { value_or_nil, "Label" }, ... }`, `desc`)
@@ -192,8 +194,8 @@ registration file at `local/luamod/mcm_<your_mod>.lua`.
 ## Changelog
 
 ### v1.2.0
-- Added a **Default Startup FM** setting under **Engine Tweaks** → **Startup**
-  to launch into **Last Played (Default)**, **Base Thief Gold**, or any
+- Added a **Default Startup FM** setting under **Engine Tweaks** → **Startup & Campaigns**
+  to launch into **Last Played (Default)**, **The Dark Project**, or any
   installed `.kpf` or Steam Workshop fan mission.
 - Fixed **Last Played** startup for Steam Workshop fan missions and switching
   back to **The Dark Project** across restarts.
