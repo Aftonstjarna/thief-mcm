@@ -336,6 +336,37 @@ mcm_row:active mcm_value {
     border-color: var(--button-active-color);
 }
 
+mcm_row.mcm_default_fm mcm_label {
+    flex-shrink: 0;
+    margin-right: 20dp;
+}
+
+mcm_row.mcm_default_fm mcm_stepper {
+    width: auto;
+    min-width: 390dp;
+    max-width: 680dp;
+    height: auto;
+    min-height: 48dp;
+    flex-shrink: 1;
+}
+
+mcm_row.mcm_default_fm mcm_arrow {
+    flex-shrink: 0;
+}
+
+mcm_row.mcm_default_fm mcm_value {
+    box-sizing: border-box;
+    flex-grow: 1;
+    flex-shrink: 1;
+    width: auto;
+    min-width: 294dp;
+    max-width: 584dp;
+    height: auto;
+    min-height: 44dp;
+    padding: 9dp 18dp;
+    line-height: 1.2;
+}
+
 /* Keybind rows using native <shock2_bind> */
 
 .mcm_bind_wrap {
@@ -442,6 +473,11 @@ menu_action.clickable:focus {
 
 menu_action.binding {
     display: none;
+}
+
+menu_action .lbl_sidebar,
+menu_action .lbl_panel {
+    padding-left: 8dp;
 }
 
 body:not(.in_panel) menu_action .lbl_panel {

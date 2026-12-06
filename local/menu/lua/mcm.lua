@@ -198,6 +198,25 @@ function mcm.sort_mods()
     end)
 end
 
+function mcm.resolve_default_fm_idx(options)
+    local saved = (mcm_store and mcm_store.get_default_fm) and mcm_store.get_default_fm() or nil
+    if saved == nil or saved == "" or not options then
+        return 1
+    end
+    for i, opt in ipairs(options) do
+        if opt[1] == saved then
+            return i
+        end
+    end
+    local saved_lower = string.lower(saved)
+    for i, opt in ipairs(options) do
+        if type(opt[1]) == "string" and string.lower(opt[1]) == saved_lower then
+            return i
+        end
+    end
+    return 1
+end
+
 function mcm.build_var_table()
     mcm.vars = {}
     mcm.var_index = {}
@@ -207,7 +226,7 @@ function mcm.build_var_table()
     for _, mod_def in ipairs(mcm.visible_mods) do
         if mod_def.items then
             for _, item in ipairs(mod_def.items) do
-                if item.var and (item.type == "bool" or item.type == "flag" or item.type == "int" or item.type == "enum" or item.type == "choice") then
+                if item.var and (item.type == "bool" or item.type == "flag" or item.type == "int" or item.type == "enum" or item.type == "choice" or item.type == "default_fm") then
                     if not mcm.var_index[item.var] then
                         local idx = #mcm.vars + 1
                         mcm.var_index[item.var] = idx
@@ -218,7 +237,13 @@ function mcm.build_var_table()
                             default_idx = item.default_idx or 1,
                             options = item.options
                         }
-                        mcm.values[idx] = (item.type == "choice") and (item.default_idx or 1) or (item.default or 0)
+                        if item.type == "default_fm" then
+                            mcm.values[idx] = mcm.resolve_default_fm_idx(item.options)
+                        elseif item.type == "choice" then
+                            mcm.values[idx] = item.default_idx or 1
+                        else
+                            mcm.values[idx] = item.default or 0
+                        end
                         mcm.var_rows[idx] = {}
                     end
                 end
@@ -228,7 +253,7 @@ function mcm.build_var_table()
 end
 
 function mcm.format_value(item, val)
-    if item.type == "choice" and item.options then
+    if (item.type == "choice" or item.type == "default_fm") and item.options then
         if val ~= nil and val >= 1 and val <= #item.options and item.options[val] then
             return tostring(item.options[val][2])
         end
@@ -287,13 +312,39 @@ function mcm.sync_vars(doc, indices)
     if doc == nil or indices == nil or #indices == 0 or mcm.syncing then
         return
     end
+
+    local cfg_indices = {}
+    for _, var_idx in ipairs(indices) do
+        local entry = mcm.vars[var_idx]
+        if entry ~= nil then
+            if entry.type == "default_fm" then
+                mcm.values[var_idx] = mcm.resolve_default_fm_idx(entry.options)
+            else
+                table.insert(cfg_indices, var_idx)
+            end
+        end
+    end
+
+    if #cfg_indices == 0 then
+        for _, var_idx in ipairs(indices) do
+            mcm.update_var_ui(doc, var_idx)
+        end
+        return
+    end
+
     local probe_host = doc:GetElementById("mcm_probe_host")
     if probe_host == nil then
+        for _, var_idx in ipairs(indices) do
+            local entry = mcm.vars[var_idx]
+            if entry ~= nil and entry.type == "default_fm" then
+                mcm.update_var_ui(doc, var_idx)
+            end
+        end
         return
     end
 
     mcm.syncing = true
-    local slot_count = math.min(#indices, #mcm.PROBE_SLOTS)
+    local slot_count = math.min(#cfg_indices, #mcm.PROBE_SLOTS)
     local backup_map = {}
 
     local function restore_slots()
@@ -321,15 +372,15 @@ function mcm.sync_vars(doc, indices)
         end
 
         local i = 1
-        while i <= #indices do
+        while i <= #cfg_indices do
             local batch = {}
             local spans = {}
             for k = 1, slot_count do
                 local pos = i + k - 1
-                if pos > #indices then
+                if pos > #cfg_indices then
                     break
                 end
-                local var_idx = indices[pos]
+                local var_idx = cfg_indices[pos]
                 local entry = mcm.vars[var_idx]
                 local slot = mcm.PROBE_SLOTS[k]
                 if entry ~= nil then
@@ -476,6 +527,29 @@ function mcm.set_choice(doc, var_entry, opt_idx)
     end
 end
 
+function mcm.set_default_fm(doc, var_entry, opt_idx)
+    local opts = var_entry.options or {}
+    local opt = opts[opt_idx]
+    if not opt then
+        return
+    end
+    local ok, err = true, nil
+    if mcm_store and mcm_store.set_default_fm then
+        ok, err = mcm_store.set_default_fm(opt[1])
+    end
+    local var_idx = mcm.var_index[var_entry.var]
+    if var_idx then
+        mcm.values[var_idx] = opt_idx
+        mcm.update_var_ui(doc, var_idx)
+    end
+    mcm.dirty = true
+    if ok == false then
+        mcm.set_status(doc, err or "Save limit reached")
+    else
+        mcm.set_status(doc, "Default FM saved (applies on next launch; auto-saves on Back)")
+    end
+end
+
 function mcm.get_item_from_element(ele)
     if ele == nil then
         return nil, nil
@@ -552,6 +626,8 @@ function mcm.show_desc(ele)
     if key_ele ~= nil then
         if item.type == "bind" then
             key_ele.inner_rml = mcm.escape_xml("user.bnd: " .. tostring(item.command or ""))
+        elseif item.type == "default_fm" then
+            key_ele.inner_rml = mcm.escape_xml("kexengine.cfg: " .. tostring(item.var or "mcm_default_fm") .. " (default Last Played)")
         elseif item.var then
             local def_label = tostring(item.default or 0)
             if item.type == "choice" and item.options then
@@ -601,7 +677,7 @@ function mcm.step_row(row, dir)
     end
 
     local cur = mcm.values[idx]
-    if item.type == "choice" and item.options and #item.options > 0 then
+    if (item.type == "choice" or item.type == "default_fm") and item.options and #item.options > 0 then
         local opts = item.options
         local next_idx
         if cur == nil or cur == 0 then
@@ -610,7 +686,11 @@ function mcm.step_row(row, dir)
             next_idx = ((cur - 1 + dir) % #opts) + 1
         end
         thief.meta_snd_play("select")
-        mcm.set_choice(row.owner_document, var_entry, next_idx)
+        if item.type == "default_fm" then
+            mcm.set_default_fm(row.owner_document, var_entry, next_idx)
+        else
+            mcm.set_choice(row.owner_document, var_entry, next_idx)
+        end
         mcm.show_desc(row)
         return
     end
@@ -752,7 +832,7 @@ function mcm.render_ui(doc)
                     .. '</mcm_checkbox>'
                     .. '</mcm_row>'
                 )
-            elseif item.type == "int" or item.type == "enum" or item.type == "choice" then
+            elseif item.type == "int" or item.type == "enum" or item.type == "choice" or item.type == "default_fm" then
                 local var_idx = mcm.var_index[item.var]
                 local row_id = "mcm_row_" .. m_idx .. "_" .. i_idx
                 local val_id = "mcm_val_" .. m_idx .. "_" .. i_idx
@@ -763,8 +843,9 @@ function mcm.render_ui(doc)
                     item_idx = i_idx
                 })
                 local initial_text = mcm.escape_xml(mcm.format_value(item, mcm.values[var_idx]))
+                local row_cls = (item.type == "default_fm") and "mcm_step mcm_default_fm" or "mcm_step"
                 table.insert(rows,
-                    '<mcm_row id="' .. row_id .. '" class="mcm_step"'
+                    '<mcm_row id="' .. row_id .. '" class="' .. row_cls .. '"'
                     .. ' mcm-mod="' .. m_idx .. '"'
                     .. ' mcm-item="' .. i_idx .. '"'
                     .. ' onclick="mcm.step_row(element, 1)"'
@@ -911,6 +992,10 @@ function mcm.reset_active_mod(doc)
                 else
                     kex.execute("unset " .. entry.var)
                 end
+            elseif entry.type == "default_fm" then
+                if mcm_store and mcm_store.set_default_fm then
+                    mcm_store.set_default_fm(nil)
+                end
             elseif entry.type == "choice" then
                 local opts = item.options or {}
                 local def_opt = opts[item.default_idx or 1]
@@ -966,6 +1051,44 @@ function mcm.attach_sounds(doc)
     end
 end
 
+function mcm.refresh_default_fm_options(doc)
+    local list = (mcm_store and mcm_store.probe_campaigns) and mcm_store.probe_campaigns(doc) or {}
+    local opts = {
+        { nil, "Last Played (Default)" }
+    }
+    local seen = {}
+    for _, c in ipairs(list) do
+        table.insert(opts, { c.name, c.display })
+        seen[string.lower(c.name)] = true
+    end
+
+    local saved = (mcm_store and mcm_store.get_default_fm) and mcm_store.get_default_fm() or nil
+    if saved ~= nil and saved ~= "" and not seen[string.lower(saved)] then
+        table.insert(opts, { saved, saved .. " (Not Installed)" })
+    end
+
+    local sig_parts = {}
+    for _, opt in ipairs(opts) do
+        table.insert(sig_parts, tostring(opt[1]) .. "=" .. tostring(opt[2]))
+    end
+
+    for _, mod_def in ipairs(mcm_registry.mods) do
+        if mod_def.items then
+            for _, item in ipairs(mod_def.items) do
+                if item.type == "default_fm" then
+                    item.options = opts
+                    local idx = item.var and mcm.var_index[item.var]
+                    if idx and mcm.vars[idx] then
+                        mcm.vars[idx].options = opts
+                    end
+                end
+            end
+        end
+    end
+
+    return table.concat(sig_parts, ",")
+end
+
 function mcm.discover_and_refresh(doc)
     local prev_mod = mcm.visible_mods[mcm.active_mod_idx]
     local prev_id = prev_mod and prev_mod.id or nil
@@ -973,7 +1096,8 @@ function mcm.discover_and_refresh(doc)
     local enabled_map, enabled_list = mcm.probe_installed_mods(doc)
     mcm.enabled_mods = enabled_map
     mcm.load_dynamic_addons(enabled_list)
-    local sig = mcm.rebuild_visible_mods(enabled_map)
+    local fm_sig = mcm.refresh_default_fm_options(doc)
+    local sig = mcm.rebuild_visible_mods(enabled_map) .. "##" .. (fm_sig or "")
 
     if sig ~= mcm.rendered_sig then
         mcm.rendered_sig = sig
@@ -1001,7 +1125,7 @@ function mcm.on_load(doc)
     end
     local init_enabled = (shock2 and shock2.mods_enable) and {} or nil
     mcm.enabled_mods = init_enabled
-    mcm.rendered_sig = mcm.rebuild_visible_mods(init_enabled)
+    mcm.rendered_sig = mcm.rebuild_visible_mods(init_enabled) .. "##"
     mcm.build_var_table()
     mcm.render_ui(doc)
     mcm.attach_sounds(doc)

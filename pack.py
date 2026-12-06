@@ -67,6 +67,12 @@ def install_to_game(repo_root: Path, kpf_path: Path, game_dir: Path) -> None:
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src_file, dest)
 
+    stale_modscript = game_dir / "local" / "menu" / "lua" / "modscript.lua"
+    if stale_modscript.is_file():
+        content = stale_modscript.read_text(encoding="utf-8", errors="ignore")
+        if "mcm_store" in content:
+            stale_modscript.unlink()
+
 
 def main() -> None:
     repo_root = Path(__file__).resolve().parent

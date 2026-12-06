@@ -3,7 +3,7 @@
     <head>
         <link type="text/template" href="tpl_menu.rml" />
         <link type="text/rcss" href="rcss/mcm.rcss" />
-        <script src="lua/modscript.lua"></script>
+        <script src="lua/mcm_store.lua"></script>
         <script src="lua/mcm_registry.lua"></script>
         <script src="lua/mcm.lua"></script>
     </head>

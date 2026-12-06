@@ -19,13 +19,15 @@ install individually.
 
 ### Included in MCM
 
-- **Engine Tweaks** (pinned at top): UI scale factor/multiples, integer UI
-  scaling, status HUD height/margin, item icon height & auto-hide timer, Toggle
-  HUD hotkey (KBM & Gamepad, requires `thief-mcm.kpf` enabled) with **Hide
-  Crosshair with HUD** option, subtitle font/sizing, texture/lightmap filtering
-  & mipmaps, classic model detail, fog/weather/sky/bloom tweaks, `slowframe` min
-  frame time, physics rate, jump speed boost, enhanced mantling, rope lengths,
-  corpse physics, AI body tracing, and console edit keybind.
+- **Engine Tweaks** (pinned at top): Default Startup FM (Last Played, Base Thief
+  Gold, or any installed `.kpf` / Steam Workshop FM), UI scale factor/multiples,
+  integer UI scaling, status HUD height/margin, item icon height & auto-hide
+  timer, Toggle HUD hotkey (KBM & Gamepad, requires `thief-mcm.kpf` enabled)
+  with **Hide Crosshair with HUD** option, subtitle font/sizing,
+  texture/lightmap filtering & mipmaps, classic model detail, fog/weather/sky/bloom
+  tweaks, `slowframe` min frame time, physics rate, jump speed boost, enhanced
+  mantling, rope lengths, corpse physics, AI body tracing, and console edit
+  keybind.
 
 ### Pre-configured External Mods (Installed Separately)
 
@@ -47,12 +49,14 @@ the matching `.kpf` mod is installed and enabled in **Extras** → **Mods**:
 ## Included Files
 
 - `mods/thief-mcm.kpf`
+- `local/menu/main.rml`
 - `local/menu/mcm.rml`
 - `local/menu/main_extras.rml`
 - `local/menu/rcss/mcm.rcss`
+- `local/menu/lua/campaign.lua`
 - `local/menu/lua/mcm.lua`
 - `local/menu/lua/mcm_registry.lua`
-- `local/menu/lua/modscript.lua`
+- `local/menu/lua/mcm_store.lua`
 
 ## Installation
 
@@ -73,7 +77,7 @@ the matching `.kpf` mod is installed and enabled in **Extras** → **Mods**:
 Changes are saved automatically when exiting the Mod Config screen (or via
 **Save Now** / `F5`). Dark Engine config overrides persist in `kexengine.cfg`
 and are re-applied automatically on Main Menu startup by
-`local/menu/lua/modscript.lua`, while keybinds save to `user.bnd`:
+`local/menu/lua/mcm_store.lua`, while keybinds save to `user.bnd`:
 
 - **Windows:**
   ```text
@@ -96,11 +100,13 @@ Thief The Dark Project Remastered/
 └── local/
     └── menu/
         ├── lua/
+        │   ├── campaign.lua
         │   ├── mcm.lua
         │   ├── mcm_registry.lua
-        │   └── modscript.lua
+        │   └── mcm_store.lua
         ├── rcss/
         │   └── mcm.rcss
+        ├── main.rml
         ├── main_extras.rml
         └── mcm.rml
 ```
@@ -184,6 +190,21 @@ registration file at `local/luamod/mcm_<your_mod>.lua`.
   `.kpf` archive).
 
 ## Changelog
+
+### v1.2.0
+- Added a **Default Startup FM** setting under **Engine Tweaks** → **Startup**
+  to launch into **Last Played (Default)**, **Base Thief Gold**, or any
+  installed `.kpf` or Steam Workshop fan mission.
+- Fixed **Last Played** startup for Steam Workshop fan missions and switching
+  back to **The Dark Project** across restarts.
+- Fixed MCM settings failing to load (and conflicting with custom main menu
+  backgrounds) while Fan Missions such as *The Tarnished Mirror*, *The Black
+  Parade*, or *Shadows of the Metal Age* are active. *(When upgrading from
+  v1.1.0, remove the old `local/menu/lua/modscript.lua` file.)*
+- Saved `cam_user.cfg` overrides now stay applied after switching campaigns
+  mid-session.
+- Matched the bottom-left Back button label spacing to the action buttons on the
+  right.
 
 ### v1.1.0
 - Added dynamic multi-mod registration: external `.kpf` mods can ship a

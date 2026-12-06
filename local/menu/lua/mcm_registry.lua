@@ -280,6 +280,18 @@ mcm_registry.register({
     pin_order = 1,
     always_visible = true,
     items = {
+        { type = "header", label = "Startup & Campaigns" },
+        {
+            type = "default_fm",
+            var = "mcm_default_fm",
+            label = "Default Startup FM",
+            default_idx = 1,
+            options = {
+                { nil, "Last Played (Default)" }
+            },
+            desc = "Campaign or Fan Mission to load automatically on game startup (applies on next launch; Last Played keeps your previous session)."
+        },
+
         { type = "header", label = "UI Scaling (cam_user.cfg)" },
         {
             type = "bool",
