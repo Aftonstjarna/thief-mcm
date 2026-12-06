@@ -30,6 +30,7 @@ Included Files
 - local/menu/rcss/mcm.rcss
 - local/menu/lua/mcm.lua
 - local/menu/lua/mcm_registry.lua
+- local/menu/lua/modscript.lua
 
 Installation
 ------------
@@ -42,14 +43,16 @@ Installation
    Menu (MCM)", and click Apply.
 
 Changes are saved automatically when exiting the Mod Config screen (or via
-Save Now / F5) to:
+Save Now / F5). Dark Engine config overrides persist in kexengine.cfg and
+are re-applied automatically on Main Menu startup by
+local/menu/lua/modscript.lua, while keybinds save to user.bnd:
 
   Windows:
-    %USERPROFILE%\Saved Games\Nightdive Studios\Thief Remastered\cam_user.cfg
+    %USERPROFILE%\Saved Games\Nightdive Studios\Thief Remastered\kexengine.cfg
     %USERPROFILE%\Saved Games\Nightdive Studios\Thief Remastered\user.bnd
 
   Linux / SteamOS (Proton):
-    ~/.local/share/Steam/steamapps/compatdata/4200960/pfx/drive_c/users/steamuser/Saved Games/Nightdive Studios/Thief Remastered/cam_user.cfg
+    ~/.local/share/Steam/steamapps/compatdata/4200960/pfx/drive_c/users/steamuser/Saved Games/Nightdive Studios/Thief Remastered/kexengine.cfg
     ~/.local/share/Steam/steamapps/compatdata/4200960/pfx/drive_c/users/steamuser/Saved Games/Nightdive Studios/Thief Remastered/user.bnd
 
 Extending MCM for Other Mods
@@ -60,6 +63,18 @@ Extending MCM for Other Mods
 
 Changelog
 ---------
+v1.0.2
+  - Fixed settings displaying as Off or Custom on fresh game startup by
+    reading live Dark Engine config values through RmlUi's thief_options
+    bindings instead of mission-only quest variables.
+  - Fixed sliders locking after one change and checkboxes failing to toggle
+    (including bare-flag cam_ext.cfg options such as new_mantle and
+    subtitles_show_volume).
+  - Added cross-restart persistence via local/menu/lua/modscript.lua: MCM
+    stores user-modified Dark Engine config overrides in kexengine.cfg and
+    re-applies them automatically on Main Menu startup, while per-mod
+    Revert clears only that mod's saved overrides.
+
 v1.0.1
   - Fixed Back navigation and key handling in the Mod Configuration Menu
     failing with an unsupported RmlUi element check, restoring two-level

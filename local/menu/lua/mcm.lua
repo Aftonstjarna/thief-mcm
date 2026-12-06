@@ -1,12 +1,21 @@
 -- Mod Configuration Menu (MCM) Controller
--- Reads/writes cam_user.cfg variables via the Dark Engine quest-stat bridge
--- and edits user.bnd keybinds via native <shock2_bind> widgets.
+-- Reads/writes cam_user.cfg variables via HK_ALL config commands and RmlUi's
+-- built-in thief_options config bindings, and edits user.bnd keybinds via
+-- native <shock2_bind> widgets.
 
 mcm = {
     active_mod_idx = 1,
     vars = {},
     var_index = {},
-    dirty = false
+    values = {},
+    var_rows = {},
+    dirty = false,
+    syncing = false,
+    PROBE_SLOTS = {
+        "bob_factor",
+        "fov",
+        "inv_item_timeout"
+    }
 }
 
 function mcm.escape_xml(s)
@@ -40,6 +49,8 @@ end
 function mcm.build_var_table()
     mcm.vars = {}
     mcm.var_index = {}
+    mcm.values = {}
+    mcm.var_rows = {}
 
     for _, mod_def in ipairs(mcm_registry.mods) do
         if mod_def.items then
@@ -55,6 +66,8 @@ function mcm.build_var_table()
                             default_idx = item.default_idx or 1,
                             options = item.options
                         }
+                        mcm.values[idx] = (item.type == "choice") and (item.default_idx or 1) or (item.default or 0)
+                        mcm.var_rows[idx] = {}
                     end
                 end
             end
@@ -62,50 +75,187 @@ function mcm.build_var_table()
     end
 end
 
-function mcm.sync_from_cfg()
-    for i, entry in ipairs(mcm.vars) do
-        local q = "_mcm_v_" .. i
-        kex.execute("quest_delete " .. q)
-        if entry.type == "flag" then
-            kex.execute("ifdef " .. entry.var .. " quest_create " .. q .. ",1")
-            kex.execute("ifndef " .. entry.var .. " quest_create " .. q .. ",0")
-        elseif entry.type == "choice" then
-            kex.execute("ifndef " .. entry.var .. " quest_create " .. q .. "," .. tostring(entry.default_idx or 1))
-            kex.execute("ifdef " .. entry.var .. " quest_create " .. q .. ",0")
-            kex.execute("ifdef " .. entry.var .. " eval " .. entry.var .. " set _mcm_m_%s 1")
-            for opt_i, opt in ipairs(entry.options or {}) do
-                if opt[1] ~= nil then
-                    local cands = { tostring(opt[1]) }
-                    if opt.aliases then
-                        for _, a in ipairs(opt.aliases) do
-                            table.insert(cands, tostring(a))
-                        end
-                    end
-                    for _, cand in ipairs(cands) do
-                        kex.execute("ifdef _mcm_m_" .. cand .. " quest_delete " .. q)
-                        kex.execute("ifdef _mcm_m_" .. cand .. " quest_create " .. q .. "," .. tostring(opt_i))
-                    end
+function mcm.format_value(item, val)
+    if item.type == "choice" and item.options then
+        if val ~= nil and val >= 1 and val <= #item.options and item.options[val] then
+            return tostring(item.options[val][2])
+        end
+        return "Custom"
+    end
+    if item.type == "enum" and item.options then
+        for _, opt in ipairs(item.options) do
+            if opt[1] == val then
+                return tostring(opt[2])
+            end
+        end
+        return tostring(val or item.default or 0)
+    end
+    local num = (val ~= nil) and val or (item.default or 0)
+    if item.zero_label and num == 0 then
+        return tostring(item.zero_label)
+    end
+    return tostring(item.prefix or "") .. tostring(num) .. tostring(item.suffix or "")
+end
+
+function mcm.update_var_ui(doc, var_idx)
+    if doc == nil or not var_idx then
+        return
+    end
+    local val = mcm.values[var_idx]
+    local rows = mcm.var_rows[var_idx]
+    if rows == nil then
+        return
+    end
+    for _, ref in ipairs(rows) do
+        local mod_def = mcm_registry.mods[ref.mod_idx]
+        local item = mod_def and mod_def.items and mod_def.items[ref.item_idx]
+        if item ~= nil then
+            if item.type == "bool" or item.type == "flag" then
+                local row = doc:GetElementById(ref.row_id)
+                if row ~= nil then
+                    row:SetClass("checked", val ~= nil and val ~= 0)
+                end
+            elseif ref.val_id ~= nil then
+                local val_ele = doc:GetElementById(ref.val_id)
+                if val_ele ~= nil then
+                    val_ele.inner_rml = mcm.escape_xml(mcm.format_value(item, val))
                 end
             end
-            kex.execute("ifdef " .. entry.var .. " eval " .. entry.var .. " unset _mcm_m_%s")
-        else
-            kex.execute("ifdef " .. entry.var .. " eval " .. entry.var .. " quest_create " .. q .. ",%s")
-            kex.execute("ifndef " .. entry.var .. " quest_create " .. q .. "," .. tostring(entry.default))
+        end
+    end
+end
+
+function mcm.update_ui(doc)
+    for i = 1, #mcm.vars do
+        mcm.update_var_ui(doc, i)
+    end
+end
+
+function mcm.sync_vars(doc, indices)
+    if doc == nil or indices == nil or #indices == 0 or mcm.syncing then
+        return
+    end
+    local probe_host = doc:GetElementById("mcm_probe_host")
+    if probe_host == nil then
+        return
+    end
+
+    mcm.syncing = true
+    local slot_count = math.min(#indices, #mcm.PROBE_SLOTS)
+    local backup_map = {}
+
+    local function restore_slots()
+        for s = 1, slot_count do
+            local slot = mcm.PROBE_SLOTS[s]
+            local sw = "_mcm_sw_" .. s
+            local sb = "_mcm_sb_" .. s
+            kex.execute("unset " .. slot)
+            kex.execute("ifdef " .. sw .. " eval " .. sb .. " set " .. slot .. " %s")
+            kex.execute("unset " .. sw)
+            kex.execute("unset " .. sb)
         end
     end
 
-    -- stats[0] is reserved as _mcm_zero (always 0) so hidden tpl_sim / sim_map
-    -- elements watching stats[0].value != 0 can never trigger accidentally.
-    thief.clear_stats()
-    thief.push_stat("_mcm_zero")
-    for i = 1, #mcm.vars do
-        thief.push_stat("_mcm_v_" .. i)
-    end
-    thief.refresh_stats()
+    local ok, err = pcall(function()
+        for s = 1, slot_count do
+            local slot = mcm.PROBE_SLOTS[s]
+            local sw = "_mcm_sw_" .. s
+            local sb = "_mcm_sb_" .. s
+            kex.execute("unset " .. sw)
+            kex.execute("unset " .. sb)
+            kex.execute("ifdef " .. slot .. " set " .. sw .. " 1")
+            kex.execute("ifdef " .. slot .. " eval " .. slot .. " set " .. sb .. " %s")
+            backup_map[slot] = sb
+        end
 
-    for i = 1, #mcm.vars do
-        kex.execute("quest_delete _mcm_v_" .. i)
+        local i = 1
+        while i <= #indices do
+            local batch = {}
+            local spans = {}
+            for k = 1, slot_count do
+                local pos = i + k - 1
+                if pos > #indices then
+                    break
+                end
+                local var_idx = indices[pos]
+                local entry = mcm.vars[var_idx]
+                local slot = mcm.PROBE_SLOTS[k]
+                if entry ~= nil then
+                    batch[k] = var_idx
+                    local src = backup_map[entry.var] or entry.var
+                    if entry.type == "flag" then
+                        kex.execute("set " .. slot .. " 0")
+                        kex.execute("ifdef " .. src .. " set " .. slot .. " 1")
+                    elseif entry.type == "bool" then
+                        kex.execute("set " .. slot .. " " .. tostring(entry.default))
+                        kex.execute("ifdef " .. src .. " set " .. slot .. " 1")
+                        kex.execute("ifdef " .. src .. " eval " .. src .. " set _mcm_m_%s 1")
+                        kex.execute("ifdef _mcm_m_0 set " .. slot .. " 0")
+                        kex.execute("ifdef " .. src .. " eval " .. src .. " unset _mcm_m_%s")
+                    elseif entry.type == "choice" then
+                        kex.execute("set " .. slot .. " " .. tostring(entry.default_idx or 1))
+                        kex.execute("ifdef " .. src .. " set " .. slot .. " 0")
+                        kex.execute("ifdef " .. src .. " eval " .. src .. " set _mcm_m_%s 1")
+                        for opt_i, opt in ipairs(entry.options or {}) do
+                            if opt[1] ~= nil then
+                                local cands = { tostring(opt[1]) }
+                                if opt.aliases then
+                                    for _, a in ipairs(opt.aliases) do
+                                        table.insert(cands, tostring(a))
+                                    end
+                                end
+                                for _, cand in ipairs(cands) do
+                                    kex.execute("ifdef _mcm_m_" .. cand .. " set " .. slot .. " " .. tostring(opt_i))
+                                end
+                            end
+                        end
+                        kex.execute("ifdef " .. src .. " eval " .. src .. " unset _mcm_m_%s")
+                    else
+                        kex.execute("set " .. slot .. " " .. tostring(entry.default))
+                        kex.execute("ifdef " .. src .. " eval " .. src .. " set " .. slot .. " %s")
+                    end
+                    table.insert(spans, '<span id="mcm_p_' .. k .. '" data-attr-v="' .. slot .. '"></span>')
+                end
+            end
+
+            if #spans > 0 then
+                probe_host.inner_rml = '<div data-model="thief_options">' .. table.concat(spans, "") .. '</div>'
+                rmlui.contexts.main:Update()
+                for k, var_idx in pairs(batch) do
+                    local p = doc:GetElementById("mcm_p_" .. k)
+                    if p ~= nil and p.attributes ~= nil then
+                        local num = tonumber(p.attributes.v)
+                        if num ~= nil then
+                            mcm.values[var_idx] = math.floor(num + 0.5)
+                        end
+                    end
+                end
+                probe_host.inner_rml = ""
+            end
+
+            i = i + slot_count
+        end
+    end)
+
+    probe_host.inner_rml = ""
+    restore_slots()
+    mcm.syncing = false
+
+    if ok then
+        for _, var_idx in ipairs(indices) do
+            mcm.update_var_ui(doc, var_idx)
+        end
+    else
+        error(err)
     end
+end
+
+function mcm.sync_from_cfg(doc)
+    local all_indices = {}
+    for i = 1, #mcm.vars do
+        all_indices[i] = i
+    end
+    mcm.sync_vars(doc, all_indices)
 end
 
 function mcm.set_status(doc, text)
@@ -119,18 +269,32 @@ function mcm.set_status(doc, text)
 end
 
 function mcm.set_var(doc, var_entry, new_val)
+    local ok, err = true, nil
     if var_entry.type == "flag" then
         if new_val ~= 0 then
             kex.execute("set " .. var_entry.var .. " 1")
+            if mcm_store then
+                ok, err = mcm_store.set(var_entry.var, "1")
+            end
         else
             kex.execute("unset " .. var_entry.var)
+            if mcm_store then
+                ok, err = mcm_store.unset(var_entry.var)
+            end
         end
     else
         kex.execute("set " .. var_entry.var .. " " .. tostring(new_val))
+        if mcm_store then
+            ok, err = mcm_store.set(var_entry.var, tostring(new_val))
+        end
     end
     mcm.dirty = true
-    mcm.sync_from_cfg()
-    mcm.set_status(doc, "Changes active immediately (auto-saves on Back)")
+    mcm.sync_vars(doc, { mcm.var_index[var_entry.var] })
+    if ok == false then
+        mcm.set_status(doc, err or "Active now, but save limit reached")
+    else
+        mcm.set_status(doc, "Changes active immediately (auto-saves on Back)")
+    end
 end
 
 function mcm.set_choice(doc, var_entry, opt_idx)
@@ -139,14 +303,25 @@ function mcm.set_choice(doc, var_entry, opt_idx)
     if not opt then
         return
     end
+    local ok, err = true, nil
     if opt[1] == nil then
         kex.execute("unset " .. var_entry.var)
+        if mcm_store then
+            ok, err = mcm_store.unset(var_entry.var)
+        end
     else
         kex.execute("set " .. var_entry.var .. " " .. tostring(opt[1]))
+        if mcm_store then
+            ok, err = mcm_store.set(var_entry.var, tostring(opt[1]))
+        end
     end
     mcm.dirty = true
-    mcm.sync_from_cfg()
-    mcm.set_status(doc, "Changes active immediately (auto-saves on Back)")
+    mcm.sync_vars(doc, { mcm.var_index[var_entry.var] })
+    if ok == false then
+        mcm.set_status(doc, err or "Active now, but save limit reached")
+    else
+        mcm.set_status(doc, "Changes active immediately (auto-saves on Back)")
+    end
 end
 
 function mcm.get_item_from_element(ele)
@@ -251,7 +426,7 @@ function mcm.toggle_bool(ele)
         return
     end
 
-    local cur = tonumber(ele.attributes.cur)
+    local cur = mcm.values[idx]
     if cur == nil then
         cur = var_entry.default or 0
     end
@@ -273,7 +448,7 @@ function mcm.step_row(row, dir)
         return
     end
 
-    local cur = tonumber(row.attributes.cur)
+    local cur = mcm.values[idx]
     if item.type == "choice" and item.options and #item.options > 0 then
         local opts = item.options
         local next_idx
@@ -343,46 +518,15 @@ function mcm.step_arrow(arrow_ele, dir, ev)
     mcm.step_row(row, dir)
 end
 
-function mcm.build_stepper_value_rml(item, stat_idx)
-    local val_expr = "stats[" .. stat_idx .. "].value"
-    if item.type == "choice" and item.options then
-        local parts = { '<span data-if="' .. val_expr .. ' == 0">Custom</span>' }
-        for opt_i, opt in ipairs(item.options) do
-            local ol = mcm.escape_xml(opt[2])
-            table.insert(parts, '<span data-if="' .. val_expr .. ' == ' .. opt_i .. '">' .. ol .. '</span>')
-        end
-        return table.concat(parts, "")
-    end
-    if item.type == "enum" and item.options then
-        local parts = {}
-        local known_conds = {}
-        for _, opt in ipairs(item.options) do
-            local ov = opt[1]
-            local ol = mcm.escape_xml(opt[2])
-            table.insert(parts, '<span data-if="' .. val_expr .. ' == ' .. ov .. '">' .. ol .. '</span>')
-            table.insert(known_conds, val_expr .. " != " .. ov)
-        end
-        if #known_conds > 0 then
-            table.insert(parts, '<span data-if="' .. table.concat(known_conds, " &amp;&amp; ") .. '">{{ ' .. val_expr .. ' }}</span>')
-        end
-        return table.concat(parts, "")
-    end
-
-    local prefix = mcm.escape_xml(item.prefix or "")
-    local suffix = mcm.escape_xml(item.suffix or "")
-    if item.zero_label then
-        local zlbl = mcm.escape_xml(item.zero_label)
-        return '<span data-if="' .. val_expr .. ' == 0">' .. zlbl .. '</span>'
-            .. '<span data-if="' .. val_expr .. ' != 0">' .. prefix .. '{{ ' .. val_expr .. ' }}' .. suffix .. '</span>'
-    end
-    return '<span>' .. prefix .. '{{ ' .. val_expr .. ' }}' .. suffix .. '</span>'
-end
-
 function mcm.render_ui(doc)
     local sidebar = doc:GetElementById("mcm_sidebar")
     local panels = doc:GetElementById("mcm_panels")
     if sidebar == nil or panels == nil then
         return
+    end
+
+    for i = 1, #mcm.vars do
+        mcm.var_rows[i] = {}
     end
 
     local side_parts = {}
@@ -431,14 +575,17 @@ function mcm.render_ui(doc)
                     .. '</div>'
                 )
             elseif item.type == "bool" or item.type == "flag" then
-                local stat_idx = mcm.var_index[item.var]
-                local val_expr = "stats[" .. stat_idx .. "].value"
+                local var_idx = mcm.var_index[item.var]
+                local row_id = "mcm_row_" .. m_idx .. "_" .. i_idx
+                table.insert(mcm.var_rows[var_idx], {
+                    row_id = row_id,
+                    mod_idx = m_idx,
+                    item_idx = i_idx
+                })
                 table.insert(rows,
-                    '<mcm_row class="mcm_bool"'
+                    '<mcm_row id="' .. row_id .. '" class="mcm_bool"'
                     .. ' mcm-mod="' .. m_idx .. '"'
                     .. ' mcm-item="' .. i_idx .. '"'
-                    .. ' data-attr-cur="' .. val_expr .. '"'
-                    .. ' data-class-checked="' .. val_expr .. ' != 0"'
                     .. ' onclick="mcm.toggle_bool(element)"'
                     .. ' onfocus="mcm.on_panel_focus(element)"'
                     .. ' onmouseover="mcm.show_desc(element)">'
@@ -454,21 +601,27 @@ function mcm.render_ui(doc)
                     .. '</mcm_row>'
                 )
             elseif item.type == "int" or item.type == "enum" or item.type == "choice" then
-                local stat_idx = mcm.var_index[item.var]
-                local val_expr = "stats[" .. stat_idx .. "].value"
-                local val_rml = mcm.build_stepper_value_rml(item, stat_idx)
+                local var_idx = mcm.var_index[item.var]
+                local row_id = "mcm_row_" .. m_idx .. "_" .. i_idx
+                local val_id = "mcm_val_" .. m_idx .. "_" .. i_idx
+                table.insert(mcm.var_rows[var_idx], {
+                    row_id = row_id,
+                    val_id = val_id,
+                    mod_idx = m_idx,
+                    item_idx = i_idx
+                })
+                local initial_text = mcm.escape_xml(mcm.format_value(item, mcm.values[var_idx]))
                 table.insert(rows,
-                    '<mcm_row class="mcm_step"'
+                    '<mcm_row id="' .. row_id .. '" class="mcm_step"'
                     .. ' mcm-mod="' .. m_idx .. '"'
                     .. ' mcm-item="' .. i_idx .. '"'
-                    .. ' data-attr-cur="' .. val_expr .. '"'
                     .. ' onclick="mcm.step_row(element, 1)"'
                     .. ' onfocus="mcm.on_panel_focus(element)"'
                     .. ' onmouseover="mcm.show_desc(element)">'
                     .. '<mcm_label>' .. mcm.escape_xml(item.label) .. '</mcm_label>'
                     .. '<mcm_stepper>'
                     .. '<mcm_arrow class="dec" onclick="mcm.step_arrow(element, -1, event)"></mcm_arrow>'
-                    .. '<mcm_value>' .. val_rml .. '</mcm_value>'
+                    .. '<mcm_value id="' .. val_id .. '">' .. initial_text .. '</mcm_value>'
                     .. '<mcm_arrow class="inc" onclick="mcm.step_arrow(element, 1, event)"></mcm_arrow>'
                     .. '</mcm_stepper>'
                     .. '</mcm_row>'
@@ -588,9 +741,18 @@ function mcm.reset_active_mod(doc)
     if not mod_def or not mod_def.items then
         return
     end
+    local mod_indices = {}
+    local reset_vars = {}
+    local seen = {}
     for _, item in ipairs(mod_def.items) do
-        if item.var and mcm.var_index[item.var] then
-            local entry = mcm.vars[mcm.var_index[item.var]]
+        local var_idx = item.var and mcm.var_index[item.var]
+        if var_idx then
+            local entry = mcm.vars[var_idx]
+            if not seen[var_idx] then
+                seen[var_idx] = true
+                table.insert(mod_indices, var_idx)
+                table.insert(reset_vars, entry.var)
+            end
             if entry.type == "flag" then
                 if (item.default or 0) ~= 0 then
                     kex.execute("set " .. entry.var .. " 1")
@@ -610,24 +772,36 @@ function mcm.reset_active_mod(doc)
             end
         end
     end
+    if mcm_store then
+        mcm_store.clear_vars(reset_vars)
+    end
     thief.meta_snd_play("select")
     mcm.dirty = true
-    mcm.sync_from_cfg()
+    mcm.sync_vars(doc, mod_indices)
     mcm.set_status(doc, "Reset " .. mod_def.title .. " defaults (auto-saves on Back)")
 end
 
 function mcm.save(doc)
+    local ok, err = true, nil
+    if mcm_store then
+        ok, err = mcm_store.flush()
+    end
     thief.save_config()
     thief.meta_snd_play("select")
     mcm.dirty = false
-    mcm.set_status(doc, "Saved to cam_user.cfg & user.bnd")
+    if ok == false then
+        mcm.set_status(doc, err or "Too many saved overrides (limit reached)")
+    else
+        mcm.set_status(doc, "Saved settings & keybinds")
+    end
 end
 
 function mcm.close()
+    if mcm_store then
+        mcm_store.flush()
+    end
     thief.save_config()
     mcm.dirty = false
-    thief.clear_stats()
-    thief.refresh_stats()
     kex.pop_menu()
 end
 
@@ -641,16 +815,19 @@ function mcm.attach_sounds(doc)
 end
 
 function mcm.on_load(doc)
+    if mcm_store and not mcm_store.boot_applied then
+        mcm_store.boot_apply()
+    end
     mcm.sort_mods()
     mcm.build_var_table()
     mcm.render_ui(doc)
     mcm.attach_sounds(doc)
-    mcm.sync_from_cfg()
+    mcm.update_ui(doc)
     mcm.select_mod(doc, mcm.active_mod_idx or 1, false)
 end
 
 function mcm.on_show(doc)
-    mcm.sync_from_cfg()
+    mcm.sync_from_cfg(doc)
     mcm.select_mod(doc, mcm.active_mod_idx or 1, false)
     if mcm.dirty then
         mcm.set_status(doc, "Changes active immediately (auto-saves on Back)")

@@ -3,13 +3,13 @@
     <head>
         <link type="text/template" href="tpl_menu.rml" />
         <link type="text/rcss" href="rcss/mcm.rcss" />
+        <script src="lua/modscript.lua"></script>
         <script src="lua/mcm_registry.lua"></script>
         <script src="lua/mcm.lua"></script>
     </head>
 
     <body id="mcm_body"
           template="menu"
-          data-model="thief_goals"
           shock2-ambient="options"
           onload="mcm.on_load(document)"
           onshow="mcm.on_show(document)"
@@ -63,5 +63,6 @@
                 $bind:binding
             </menu_action>
         </menu_actions>
+        <div id="mcm_probe_host" style="display: none;"></div>
     </body>
 </rml>
