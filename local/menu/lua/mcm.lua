@@ -19,6 +19,9 @@ mcm = {
     var_index = {},
     values = {},
     var_rows = {},
+    search_queries = {},
+    search_index = {},
+    capture_attached = false,
     dirty = false,
     syncing = false,
     PROBE_SLOTS = {
@@ -597,6 +600,14 @@ function mcm.set_panel_focus(doc, in_panel)
     end
 end
 
+function mcm.is_panel_focused(doc)
+    if doc == nil then
+        return false
+    end
+    local body = doc:GetElementById("mcm_body")
+    return body ~= nil and body.IsClassSet ~= nil and body:IsClassSet("in_panel")
+end
+
 function mcm.on_panel_focus(ele)
     if ele ~= nil and ele.owner_document ~= nil then
         mcm.set_panel_focus(ele.owner_document, true)
@@ -750,6 +761,239 @@ function mcm.step_arrow(arrow_ele, dir, ev)
     mcm.step_row(row, dir)
 end
 
+function mcm.is_search_input(ele)
+    return ele ~= nil
+        and ele.tag_name == "input"
+        and ele.IsClassSet ~= nil
+        and ele:IsClassSet("mcm_search_input")
+end
+
+function mcm.set_input_value(input_ele, val)
+    if input_ele == nil then
+        return
+    end
+    local str = tostring(val or "")
+    if Element ~= nil and Element.As ~= nil and Element.As.ElementFormControlInput ~= nil then
+        local ok, casted = pcall(Element.As.ElementFormControlInput, input_ele)
+        if ok and casted ~= nil then
+            casted.value = str
+            return
+        end
+    end
+    if input_ele.SetAttribute ~= nil then
+        input_ele:SetAttribute("value", str)
+    elseif input_ele.attributes ~= nil then
+        input_ele.attributes["value"] = str
+    end
+end
+
+function mcm.build_item_haystack(item, section_label)
+    local parts = {}
+    local function add(v)
+        if v ~= nil and v ~= "" then
+            table.insert(parts, tostring(v))
+        end
+    end
+    add(item.label)
+    add(item.var)
+    add(item.command)
+    add(item.desc)
+    add(section_label)
+    if (item.type == "enum" or item.type == "choice") and item.options then
+        for _, opt in ipairs(item.options) do
+            add(opt[1])
+            add(opt[2])
+        end
+    end
+    return string.lower(table.concat(parts, " "))
+end
+
+function mcm.apply_search_filter(doc, mod_id, query)
+    if mod_id == nil then
+        return
+    end
+    local q = tostring(query or "")
+    mcm.search_queries[mod_id] = q
+    local entry = mcm.search_index[mod_id]
+    if doc == nil or entry == nil then
+        return
+    end
+
+    local tokens = {}
+    for tok in string.gmatch(string.lower(q), "%S+") do
+        table.insert(tokens, tok)
+    end
+
+    local total_visible = 0
+    for _, sec in ipairs(entry.sections or {}) do
+        local sec_visible = 0
+        for _, it in ipairs(sec.items or {}) do
+            local matched = true
+            for _, tok in ipairs(tokens) do
+                if string.find(it.haystack, tok, 1, true) == nil then
+                    matched = false
+                    break
+                end
+            end
+            local row = doc:GetElementById(it.row_id)
+            if row ~= nil then
+                row:SetClass("mcm_hidden", not matched)
+            end
+            if matched then
+                sec_visible = sec_visible + 1
+                total_visible = total_visible + 1
+            end
+        end
+        if sec.header_id ~= nil then
+            local sec_ele = doc:GetElementById(sec.header_id)
+            if sec_ele ~= nil then
+                sec_ele:SetClass("mcm_hidden", sec_visible == 0)
+            end
+        end
+    end
+
+    local count_ele = doc:GetElementById("mcm_search_count_" .. mod_id)
+    if count_ele ~= nil then
+        if #tokens == 0 then
+            count_ele.inner_rml = ""
+        else
+            count_ele.inner_rml = mcm.escape_xml(tostring(total_visible) .. " / " .. tostring(entry.total_items))
+        end
+    end
+
+    local clear_ele = doc:GetElementById("mcm_search_clear_" .. mod_id)
+    if clear_ele ~= nil then
+        clear_ele:SetClass("mcm_hidden", q == "")
+    end
+
+    local empty_ele = doc:GetElementById("mcm_search_empty_" .. mod_id)
+    if empty_ele ~= nil then
+        empty_ele:SetClass("mcm_hidden", total_visible > 0)
+    end
+end
+
+function mcm.find_first_visible_row(panel)
+    if panel == nil then
+        return nil
+    end
+    if panel.QuerySelectorAll ~= nil then
+        local candidates = panel:QuerySelectorAll("mcm_row, .mcm_bind_wrap")
+        for _, ele in ipairs(candidates or {}) do
+            local hidden = ele.IsClassSet ~= nil and ele:IsClassSet("mcm_hidden")
+            if not hidden then
+                if ele.tag_name ~= "mcm_row" and ele.QuerySelector ~= nil then
+                    local inner_bind = ele:QuerySelector("shock2_bind")
+                    if inner_bind ~= nil then
+                        return inner_bind
+                    end
+                end
+                return ele
+            end
+        end
+        return nil
+    end
+    local fallback = panel:QuerySelector("mcm_row, shock2_bind")
+    if fallback ~= nil and fallback.IsClassSet ~= nil and fallback:IsClassSet("mcm_hidden") then
+        return nil
+    end
+    return fallback
+end
+
+function mcm.focus_first_visible_row(doc, mod_def)
+    if doc == nil or mod_def == nil then
+        return false
+    end
+    local panel = doc:GetElementById("mcm_panel_" .. mod_def.id)
+    local first = mcm.find_first_visible_row(panel)
+    if first ~= nil then
+        first:Focus()
+        mcm.set_panel_focus(doc, true)
+        return true
+    end
+    return false
+end
+
+function mcm.on_search_focus(ele)
+    if ele == nil then
+        return
+    end
+    local doc = ele.owner_document
+    if doc == nil then
+        return
+    end
+    mcm.set_panel_focus(doc, true)
+    local desc_ele = doc:GetElementById("mcm_desc")
+    if desc_ele ~= nil then
+        desc_ele.inner_rml = mcm.escape_xml("Filter settings by name, config variable, description, or section. Press Down or Enter to jump to results.")
+    end
+    local key_ele = doc:GetElementById("mcm_cfgkey")
+    if key_ele ~= nil then
+        key_ele.inner_rml = ""
+    end
+end
+
+function mcm.on_search_change(ev, doc)
+    if ev == nil then
+        return
+    end
+    local target = ev.target_element
+    local mod_id = target and target.attributes and target.attributes["mcm-mod-id"] or nil
+    if mod_id == nil then
+        return
+    end
+    local query = ev.parameters and ev.parameters["value"]
+    if query == nil and target ~= nil then
+        if Element ~= nil and Element.As ~= nil and Element.As.ElementFormControlInput ~= nil then
+            local ok, casted = pcall(Element.As.ElementFormControlInput, target)
+            if ok and casted ~= nil and casted.value ~= nil then
+                query = casted.value
+            end
+        end
+        if query == nil and target.attributes ~= nil then
+            query = target.attributes["value"]
+        end
+    end
+    mcm.apply_search_filter(doc, mod_id, query or "")
+    local lb = ev.parameters and ev.parameters["linebreak"]
+    if lb == true or lb == 1 then
+        for _, mod_def in ipairs(mcm.visible_mods) do
+            if mod_def.id == mod_id then
+                mcm.focus_first_visible_row(doc, mod_def)
+                break
+            end
+        end
+    end
+end
+
+function mcm.clear_search(doc, mod_id, refocus_input)
+    if mod_id == nil then
+        return
+    end
+    mcm.search_queries[mod_id] = ""
+    local input_ele = doc and doc:GetElementById("mcm_search_" .. mod_id) or nil
+    if input_ele ~= nil then
+        mcm.set_input_value(input_ele, "")
+    end
+    mcm.apply_search_filter(doc, mod_id, "")
+    if refocus_input and input_ele ~= nil then
+        input_ele:Focus()
+        mcm.set_panel_focus(doc, true)
+    end
+end
+
+function mcm.clear_all_searches(doc)
+    local ids = {}
+    for mod_id, _ in pairs(mcm.search_index) do
+        ids[mod_id] = true
+    end
+    for mod_id, _ in pairs(mcm.search_queries) do
+        ids[mod_id] = true
+    end
+    for mod_id, _ in pairs(ids) do
+        mcm.clear_search(doc, mod_id, false)
+    end
+end
+
 function mcm.render_ui(doc)
     local sidebar = doc:GetElementById("mcm_sidebar")
     local panels = doc:GetElementById("mcm_panels")
@@ -757,6 +1001,7 @@ function mcm.render_ui(doc)
         return
     end
 
+    mcm.search_index = {}
     for i = 1, #mcm.vars do
         mcm.var_rows[i] = {}
     end
@@ -790,15 +1035,70 @@ function mcm.render_ui(doc)
             table.insert(rows, '<mcm_subtitle>' .. mcm.escape_xml(mod_def.subtitle) .. '</mcm_subtitle>')
         end
 
+        local searchable = (mod_def.searchable == true)
+        local s_index = nil
+        local cur_section = nil
+        local cur_section_added = false
+        local function add_search_item(row_id, item)
+            if not searchable then
+                return
+            end
+            if not cur_section_added then
+                table.insert(s_index.sections, cur_section)
+                cur_section_added = true
+            end
+            table.insert(cur_section.items, {
+                row_id = row_id,
+                haystack = mcm.build_item_haystack(item, cur_section.label)
+            })
+            s_index.total_items = s_index.total_items + 1
+        end
+
+        if searchable then
+            s_index = { sections = {}, total_items = 0 }
+            cur_section = { header_id = nil, label = "", items = {} }
+            local init_q = mcm.escape_xml(mcm.search_queries[mod_def.id] or "")
+            table.insert(rows,
+                '<mcm_search_bar id="mcm_search_bar_' .. safe_id .. '">'
+                .. '<input id="mcm_search_' .. safe_id .. '"'
+                .. ' class="mcm_search_input"'
+                .. ' type="text"'
+                .. ' maxlength="64"'
+                .. ' mcm-mod="' .. m_idx .. '"'
+                .. ' mcm-mod-id="' .. safe_id .. '"'
+                .. ' placeholder="Search settings (name, cvar, section)..."'
+                .. ' value="' .. init_q .. '"'
+                .. ' onchange="mcm.on_search_change(event, document)"'
+                .. ' onfocus="mcm.on_search_focus(element)" />'
+                .. '<mcm_search_count id="mcm_search_count_' .. safe_id .. '"></mcm_search_count>'
+                .. '<mcm_search_clear id="mcm_search_clear_' .. safe_id .. '"'
+                .. ' class="mcm_hidden"'
+                .. ' mcm-mod-id="' .. safe_id .. '"'
+                .. ' onclick="mcm.clear_search(document, \'' .. safe_id .. '\', true)">Clear</mcm_search_clear>'
+                .. '</mcm_search_bar>'
+            )
+        end
+
         for i_idx, item in ipairs(mod_def.items or {}) do
             if item.type == "header" then
-                table.insert(rows, '<mcm_section>' .. mcm.escape_xml(item.label) .. '</mcm_section>')
+                local sec_id = "mcm_sec_" .. m_idx .. "_" .. i_idx
+                table.insert(rows, '<mcm_section id="' .. sec_id .. '">' .. mcm.escape_xml(item.label) .. '</mcm_section>')
+                if searchable then
+                    cur_section = {
+                        header_id = sec_id,
+                        label = item.label or "",
+                        items = {}
+                    }
+                    table.insert(s_index.sections, cur_section)
+                    cur_section_added = true
+                end
             elseif item.type == "bind" then
                 local filter = mcm.escape_xml(item.filter or "kbm")
                 local label = mcm.escape_xml(item.label or "")
                 local command = mcm.escape_xml(item.command or "")
+                local row_id = "mcm_row_" .. m_idx .. "_" .. i_idx
                 table.insert(rows,
-                    '<div class="mcm_bind_wrap"'
+                    '<div id="' .. row_id .. '" class="mcm_bind_wrap"'
                     .. ' mcm-mod="' .. m_idx .. '"'
                     .. ' mcm-item="' .. i_idx .. '"'
                     .. ' onmouseover="mcm.show_desc(element)"'
@@ -806,6 +1106,7 @@ function mcm.render_ui(doc)
                     .. '<shock2_bind filter="' .. filter .. '" label="' .. label .. '" command="' .. command .. '" />'
                     .. '</div>'
                 )
+                add_search_item(row_id, item)
             elseif item.type == "bool" or item.type == "flag" then
                 local var_idx = mcm.var_index[item.var]
                 local row_id = "mcm_row_" .. m_idx .. "_" .. i_idx
@@ -832,6 +1133,7 @@ function mcm.render_ui(doc)
                     .. '</mcm_checkbox>'
                     .. '</mcm_row>'
                 )
+                add_search_item(row_id, item)
             elseif item.type == "int" or item.type == "enum" or item.type == "choice" or item.type == "default_fm" then
                 local var_idx = mcm.var_index[item.var]
                 local row_id = "mcm_row_" .. m_idx .. "_" .. i_idx
@@ -859,7 +1161,13 @@ function mcm.render_ui(doc)
                     .. '</mcm_stepper>'
                     .. '</mcm_row>'
                 )
+                add_search_item(row_id, item)
             end
+        end
+
+        if searchable then
+            table.insert(rows, '<mcm_search_empty id="mcm_search_empty_' .. safe_id .. '" class="mcm_hidden">No matching settings.</mcm_search_empty>')
+            mcm.search_index[mod_def.id] = s_index
         end
 
         table.insert(panel_parts,
@@ -871,6 +1179,13 @@ function mcm.render_ui(doc)
 
     sidebar.inner_rml = table.concat(side_parts, "\n")
     panels.inner_rml = table.concat(panel_parts, "\n")
+
+    for mod_id, _ in pairs(mcm.search_index) do
+        local q = mcm.search_queries[mod_id]
+        if q ~= nil and q ~= "" then
+            mcm.apply_search_filter(doc, mod_id, q)
+        end
+    end
 end
 
 function mcm.select_mod(doc, idx, focus_first)
@@ -918,7 +1233,10 @@ function mcm.select_mod(doc, idx, focus_first)
     if focus_first and active_mod ~= nil then
         local panel = doc:GetElementById("mcm_panel_" .. active_mod.id)
         if panel ~= nil then
-            local first = panel:QuerySelector("mcm_row, shock2_bind")
+            local first = mcm.find_first_visible_row(panel)
+            if first == nil and active_mod.searchable == true then
+                first = doc:GetElementById("mcm_search_" .. active_mod.id)
+            end
             if first ~= nil then
                 first:Focus()
                 mcm.set_panel_focus(doc, true)
@@ -948,7 +1266,7 @@ function mcm.goback(doc)
     if mcm.is_editing_bind(doc, focused) then
         return
     end
-    if mcm.is_in_panel(focused) then
+    if mcm.is_in_panel(focused) or mcm.is_panel_focused(doc) then
         thief.meta_snd_play("tick")
         mcm.focus_active_tab(doc)
         return
@@ -1043,7 +1361,7 @@ function mcm.close()
 end
 
 function mcm.attach_sounds(doc)
-    for _, tag in ipairs({ "mcm_mod_item", "mcm_row", "mcm_arrow", "mcm_action_btn" }) do
+    for _, tag in ipairs({ "mcm_mod_item", "mcm_row", "mcm_arrow", "mcm_action_btn", "mcm_search_clear" }) do
         local eles = doc:GetElementsByTagName(tag)
         for _, ele in ipairs(eles) do
             gscript.hover_tick(ele)
@@ -1119,6 +1437,29 @@ function mcm.discover_and_refresh(doc)
     end
 end
 
+function mcm.on_capture_keydown(ev, doc)
+    if ev == nil or doc == nil then
+        return
+    end
+    local focused = rmlui.contexts.main.focus_element
+    if not mcm.is_search_input(focused) then
+        return
+    end
+    local key = ev.parameters and ev.parameters["key_identifier"]
+    if key == rmlui.key_identifier["ESCAPE"] then
+        ev:StopPropagation()
+        thief.meta_snd_play("tick")
+        mcm.focus_active_tab(doc)
+        return
+    elseif key == rmlui.key_identifier["DOWN"] or key == rmlui.key_identifier["RETURN"] then
+        local active_mod = mcm.visible_mods[mcm.active_mod_idx]
+        if active_mod ~= nil and mcm.focus_first_visible_row(doc, active_mod) then
+            ev:StopPropagation()
+        end
+        return
+    end
+end
+
 function mcm.on_load(doc)
     if mcm_store and not mcm_store.boot_applied then
         mcm_store.boot_apply()
@@ -1130,11 +1471,19 @@ function mcm.on_load(doc)
     mcm.render_ui(doc)
     mcm.attach_sounds(doc)
     mcm.update_ui(doc)
+    local body = doc:GetElementById("mcm_body")
+    if body ~= nil and body.AddEventListener ~= nil and not mcm.capture_attached then
+        mcm.capture_attached = true
+        body:AddEventListener("keydown", function(ev)
+            mcm.on_capture_keydown(ev, doc)
+        end, nil, true)
+    end
     mcm.select_mod(doc, mcm.active_mod_idx or 1, false)
 end
 
 function mcm.on_show(doc)
     mcm.discover_and_refresh(doc)
+    mcm.clear_all_searches(doc)
     mcm.sync_from_cfg(doc)
     mcm.select_mod(doc, mcm.active_mod_idx or 1, false)
     if mcm.dirty then
@@ -1155,6 +1504,34 @@ function mcm.on_keydown(ev, doc)
     end
 
     local key = ev.parameters["key_identifier"]
+    if mcm.is_search_input(focused) then
+        if key == rmlui.key_identifier["ESCAPE"] then
+            ev:StopPropagation()
+            thief.meta_snd_play("tick")
+            mcm.focus_active_tab(doc)
+        elseif key == rmlui.key_identifier["DOWN"] or key == rmlui.key_identifier["RETURN"] then
+            local active_mod = mcm.visible_mods[mcm.active_mod_idx]
+            if active_mod ~= nil and mcm.focus_first_visible_row(doc, active_mod) then
+                ev:StopPropagation()
+            end
+        end
+        return
+    end
+
+    local ctrl = ev.parameters["ctrl_key"]
+    if (ctrl == 1 or ctrl == true) and key == rmlui.key_identifier["F"] then
+        local active_mod = mcm.visible_mods[mcm.active_mod_idx]
+        if active_mod ~= nil and active_mod.searchable == true then
+            local search_ele = doc:GetElementById("mcm_search_" .. active_mod.id)
+            if search_ele ~= nil then
+                ev:StopPropagation()
+                search_ele:Focus()
+                mcm.set_panel_focus(doc, true)
+                return
+            end
+        end
+    end
+
     if key == rmlui.key_identifier["PRIOR"] or key == rmlui.key_identifier["JOY_LEFTSHOULDER"] then
         mcm.cycle_mod(doc, -1)
         return
@@ -1201,6 +1578,16 @@ function mcm.on_keydown(ev, doc)
             if mod_idx then
                 ev:StopPropagation()
                 mcm.select_mod(doc, mod_idx, true)
+            end
+        end
+    elseif focused.tag_name == "mcm_search_clear" then
+        if key == rmlui.key_identifier["RETURN"]
+            or key == rmlui.key_identifier["SPACE"] then
+            local mod_id = focused.attributes and focused.attributes["mcm-mod-id"] or nil
+            if mod_id ~= nil then
+                ev:StopPropagation()
+                thief.meta_snd_play("tick")
+                mcm.clear_search(doc, mod_id, true)
             end
         end
     end

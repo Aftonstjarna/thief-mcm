@@ -155,6 +155,99 @@ mcm_subtitle {
     color: var(--color);
 }
 
+mcm_search_bar {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10dp;
+    width: 100%;
+    height: 54dp;
+    margin-bottom: 14dp;
+    padding: 0dp 16dp;
+    border: 1dp var(--panel-border);
+    border-radius: 10dp;
+    background-color: var(--row-bg);
+}
+
+input.mcm_search_input {
+    box-sizing: border-box;
+    tab-index: auto;
+    nav: auto;
+    display: block;
+    flex-grow: 1;
+    height: 40dp;
+    padding: 6dp 4dp;
+    border: 0dp #00000000;
+    background-color: #00000000;
+    color: var(--widget-color);
+    caret-color: var(--button-focus-color);
+    font-family: var(--alt-font-family);
+    font-size: 18pt;
+    line-height: 28dp;
+}
+
+input.mcm_search_input:placeholder-shown {
+    color: var(--disabled-color);
+}
+
+input.mcm_search_input:hover,
+input.mcm_search_input:focus {
+    color: var(--button-focus-color);
+}
+
+mcm_search_count {
+    display: block;
+    flex-shrink: 0;
+    font-family: var(--alt-font-family);
+    font-size: 15pt;
+    color: var(--disabled-color);
+}
+
+mcm_search_clear {
+    box-sizing: border-box;
+    tab-index: auto;
+    nav: auto;
+    display: block;
+    flex-shrink: 0;
+    padding: 5dp 14dp;
+    border: 1dp var(--row-border);
+    border-radius: 6dp;
+    background-color: #191d24e6;
+    color: var(--button-color);
+    font-family: var(--alt-font-family);
+    font-size: 15pt;
+    cursor: pointer;
+}
+
+mcm_search_clear:hover,
+mcm_search_clear:focus {
+    border-color: var(--button-focus-color);
+    color: var(--button-focus-color);
+}
+
+mcm_search_clear:active {
+    border-color: var(--button-active-color);
+    color: var(--button-active-color);
+}
+
+mcm_search_empty {
+    display: block;
+    padding: 24dp 12dp;
+    font-family: var(--alt-font-family);
+    font-size: 18pt;
+    color: var(--disabled-color);
+    text-align: center;
+}
+
+mcm_section.mcm_hidden,
+mcm_row.mcm_hidden,
+.mcm_bind_wrap.mcm_hidden,
+mcm_search_clear.mcm_hidden,
+mcm_search_empty.mcm_hidden {
+    display: none;
+}
+
 mcm_section {
     box-sizing: border-box;
     display: block;

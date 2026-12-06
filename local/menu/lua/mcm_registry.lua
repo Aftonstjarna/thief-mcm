@@ -279,6 +279,7 @@ mcm_registry.register({
     pinned = true,
     pin_order = 1,
     always_visible = true,
+    searchable = true,
     items = {
         { type = "header", label = "Startup & Campaigns" },
         {

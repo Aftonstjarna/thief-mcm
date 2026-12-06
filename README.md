@@ -19,8 +19,9 @@ install individually.
 
 ### Included in MCM
 
-- **Engine Tweaks** (pinned at top): Default Startup FM (Last Played, The Dark
-  Project, or any installed `.kpf` / Steam Workshop FM), UI scale factor/multiples,
+- **Engine Tweaks** (pinned at top): live setting search bar (`Ctrl+F`), Default
+  Startup FM (Last Played, The Dark Project, or any installed `.kpf` / Steam
+  Workshop FM), UI scale factor/multiples,
   integer UI scaling, status HUD height/margin, item icon height & auto-hide
   timer, Toggle HUD hotkey (KBM & Gamepad, requires `thief-mcm.kpf` enabled)
   with **Hide Crosshair with HUD** option, subtitle font/sizing,
@@ -177,7 +178,8 @@ Supported item types:
 - `bind` (`filter = "kbm" | "gamepad"`, `label`, `command`, `desc`)
 
 If your mod is disabled later in **Extras** → **Mods**, MCM hides its page
-automatically.
+automatically. Mods with many settings can also pass `searchable = true` in
+`mcm_registry.register({...})` to enable the panel search bar.
 
 ### 2. Per-mod `-local` Lua script
 
@@ -192,6 +194,13 @@ registration file at `local/luamod/mcm_<your_mod>.lua`.
   `.kpf` archive).
 
 ## Changelog
+
+### v1.3.0
+- Added a live setting search bar to **Engine Tweaks** to filter settings by
+  name, config variable, description, option value, or section (with `Ctrl+F`
+  shortcut, match counter, `Clear` button, and keyboard/controller navigation).
+- External mods can enable the same search bar on their own page by setting
+  `searchable = true` in `mcm_registry.register({...})`.
 
 ### v1.2.0
 - Added a **Default Startup FM** setting under **Engine Tweaks** → **Startup & Campaigns**
