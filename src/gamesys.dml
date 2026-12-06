@@ -1,0 +1,12 @@
+DML1
+
+CreateArch "MetaProperty" "M-McmHudToggle"
+{
+	+ObjProp "Scripts"
+	{
+		"Script 0" "McmHudToggle"
+		"Don't Inherit" FALSE
+	}
+}
+
++MetaProp "Avatar" "M-McmHudToggle"

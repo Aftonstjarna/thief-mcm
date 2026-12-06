@@ -364,6 +364,13 @@ mcm_registry.register({
             },
             desc = "How long the equipped item HUD stays visible before fading out (milliseconds)."
         },
+        {
+            type = "bool",
+            var = "mcm_hud_hide_reticule",
+            label = "Hide Crosshair with HUD",
+            default = 1,
+            desc = "Also hide the center crosshair when using the Toggle HUD hotkey (requires thief-mcm.kpf enabled in Extras -> Mods)."
+        },
 
         { type = "header", label = "Subtitles (cam_user.cfg)" },
         {
@@ -625,6 +632,20 @@ mcm_registry.register({
         },
 
         { type = "header", label = "Utility Keybinds (user.bnd)" },
+        {
+            type = "bind",
+            filter = "kbm",
+            label = "Toggle HUD (KBM)",
+            command = "set mcm_hud_toggle 1",
+            desc = "Show or hide the in-game HUD mid-mission (requires thief-mcm.kpf enabled in Extras -> Mods)."
+        },
+        {
+            type = "bind",
+            filter = "gamepad",
+            label = "Toggle HUD (Gamepad)",
+            command = "set mcm_hud_toggle 1",
+            desc = "Optional gamepad binding to show or hide the in-game HUD (requires thief-mcm.kpf enabled in Extras -> Mods)."
+        },
         {
             type = "bind",
             filter = "kbm",

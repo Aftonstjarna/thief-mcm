@@ -11,6 +11,7 @@ Built-in Mod Pages
 ------------------
 - Engine Tweaks (pinned at top): UI scale factor/multiples, integer UI
   scaling, status HUD height/margin, item icon height & auto-hide timer,
+  Toggle HUD hotkey (KBM & Gamepad) with Hide Crosshair with HUD option,
   subtitle font/sizing, texture/lightmap filtering & mipmaps, classic model
   detail, fog/weather/sky/bloom tweaks, slowframe min frame time, physics rate,
   jump speed boost, enhanced mantling, rope lengths, corpse physics, AI body
@@ -39,8 +40,9 @@ Installation
 2. Copy thief-mcm.kpf into $GAME_DIR/mods/.
 3. Extract or copy the local/ folder from thief-mcm-local.zip into $GAME_DIR/
    so the files sit under $GAME_DIR/local/menu/.
-4. (Optional) Launch the game, open Extras -> Mods, enable "Mod Configuration
-   Menu (MCM)", and click Apply.
+4. Launch the game, open Extras -> Mods, enable "Mod Configuration
+   Menu (MCM)", and click Apply (required for the bundled Toggle HUD hotkey;
+   optional if you only use the config menu).
 
 Changes are saved automatically when exiting the Mod Config screen (or via
 Save Now / F5). Dark Engine config overrides persist in kexengine.cfg and
@@ -63,6 +65,15 @@ Extending MCM for Other Mods
 
 Changelog
 ---------
+v1.0.3
+  - Bundled a single-key in-game HUD toggle (Toggle HUD for KBM and Gamepad)
+    under Engine Tweaks -> Utility Keybinds, backed by a Squirrel handler
+    (sq_scripts/mcm_hud_toggle.nut + gamesys.dml) in thief-mcm.kpf so the
+    hotkey toggles inv_enabled both off and back on live mid-mission.
+  - Added the "Hide Crosshair with HUD" option under Engine Tweaks ->
+    HUD & Inventory to optionally hide and restore reticule_enabled along
+    with the HUD.
+
 v1.0.2
   - Fixed settings displaying as Off or Custom on fresh game startup by
     reading live Dark Engine config values through RmlUi's thief_options

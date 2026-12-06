@@ -1,6 +1,6 @@
 {
   "title": "Mod Configuration Menu (MCM)",
   "author": "Aftonstjarna",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "In-game Mod Configuration Menu for editing cam_user.cfg booleans/values and user.bnd keybinds from the Main Menu Extras screen."
 }
