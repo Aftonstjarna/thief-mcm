@@ -7,6 +7,10 @@ accessible from **Main Menu** → **Extras**. Lets you toggle booleans, adjust
 numeric and option settings in `cam_user.cfg`, and rebind mod hotkeys in
 `user.bnd` without leaving the game.
 
+https://github.com/user-attachments/assets/36413023-b448-4cb1-9acf-6161fad2a43f
+
+
+
 ## Built-in Mod Pages
 
 - **Engine Tweaks** (pinned at top): UI scale factor/multiples, integer UI
