@@ -21,7 +21,9 @@ install individually.
 
 - **Engine Tweaks** (pinned at top): live setting search bar (`Ctrl+F`), Default
   Startup FM (Last Played, The Dark Project, or any installed `.kpf` / Steam
-  Workshop FM), UI scale factor/multiples,
+  Workshop FM), **Advanced: Show Config & Bind Details** (off by default;
+  reveals config/bind filenames in section headers and the live config line in
+  the footer), UI scale factor/multiples,
   integer UI scaling, status HUD height/margin, item icon height & auto-hide
   timer, Toggle HUD hotkey (KBM & Gamepad, requires `thief-mcm.kpf` enabled)
   with **Hide Crosshair with HUD** option, subtitle font/sizing,
@@ -147,7 +149,7 @@ if mcm_registry and mcm_registry.register then
         title = "My Cool Mod",
         subtitle = "Short description shown in MCM",
         items = {
-            { type = "header", label = "Booleans (cam_user.cfg)" },
+            { type = "header", label = "General (cam_user.cfg)" },
             {
                 type = "bool",
                 var = "my_mod_enabled",
@@ -176,6 +178,8 @@ Supported item types:
 - `enum` (`var`, `label`, `default`, `options = { { value, "Label" }, ... }`, `desc`)
 - `choice` (`var`, `label`, `default_idx`, `options = { { value_or_nil, "Label" }, ... }`, `desc`)
 - `bind` (`filter = "kbm" | "gamepad"`, `label`, `command`, `desc`)
+
+Trailing `(cam_user.cfg)`, `(user.bnd)`, or `(.ini)` suffixes on section headers are hidden by default and displayed when **Advanced: Show Config & Bind Details** is turned on.
 
 If your mod is disabled later in **Extras** → **Mods**, MCM hides its page
 automatically. Mods with many settings can also pass `searchable = true` in
