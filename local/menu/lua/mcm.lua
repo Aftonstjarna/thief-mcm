@@ -19,6 +19,8 @@ mcm = {
     var_index = {},
     values = {},
     var_rows = {},
+    section_headers = {},
+    subtitles = {},
     search_queries = {},
     search_index = {},
     capture_attached = false,
@@ -238,9 +240,12 @@ function mcm.build_var_table()
                             type = item.type,
                             default = item.default or 0,
                             default_idx = item.default_idx or 1,
-                            options = item.options
+                            options = item.options,
+                            non_cfg = (item.non_cfg == true)
                         }
-                        if item.type == "default_fm" then
+                        if item.var == "mcm_show_cfg_details" then
+                            mcm.values[idx] = mcm.is_advanced_enabled() and 1 or 0
+                        elseif item.type == "default_fm" then
                             mcm.values[idx] = mcm.resolve_default_fm_idx(item.options)
                         elseif item.type == "choice" then
                             mcm.values[idx] = item.default_idx or 1
@@ -320,7 +325,9 @@ function mcm.sync_vars(doc, indices)
     for _, var_idx in ipairs(indices) do
         local entry = mcm.vars[var_idx]
         if entry ~= nil then
-            if entry.type == "default_fm" then
+            if entry.var == "mcm_show_cfg_details" then
+                mcm.values[var_idx] = mcm.is_advanced_enabled() and 1 or 0
+            elseif entry.type == "default_fm" then
                 mcm.values[var_idx] = mcm.resolve_default_fm_idx(entry.options)
             else
                 table.insert(cfg_indices, var_idx)
@@ -339,7 +346,7 @@ function mcm.sync_vars(doc, indices)
     if probe_host == nil then
         for _, var_idx in ipairs(indices) do
             local entry = mcm.vars[var_idx]
-            if entry ~= nil and entry.type == "default_fm" then
+            if entry ~= nil and (entry.type == "default_fm" or entry.var == "mcm_show_cfg_details") then
                 mcm.update_var_ui(doc, var_idx)
             end
         end
@@ -474,7 +481,100 @@ function mcm.set_status(doc, text)
     end
 end
 
+function mcm.is_advanced_enabled()
+    if mcm_store and mcm_store.get_show_cfg_details then
+        return mcm_store.get_show_cfg_details() == true
+    end
+    return false
+end
+
+function mcm.format_section_label(label, show_adv)
+    local s = tostring(label or "")
+    if show_adv then
+        return s
+    end
+    s = string.gsub(s, "%s+%([A-Za-z0-9_%-%./]+%.cfg%)$", "")
+    s = string.gsub(s, "%s+%([A-Za-z0-9_%-%./]+%.bnd%)$", "")
+    s = string.gsub(s, "%s+%([A-Za-z0-9_%-%./]+%.ini%)$", "")
+    return s
+end
+
+function mcm.format_subtitle(text, show_adv)
+    local s = tostring(text or "")
+    if show_adv then
+        return s
+    end
+    s = string.gsub(s, "%s+in%s+[A-Za-z0-9_%-%./]+%.cfg$", "")
+    s = string.gsub(s, "%s+in%s+[A-Za-z0-9_%-%./]+%.bnd$", "")
+    return s
+end
+
+function mcm.refresh_advanced_ui(doc)
+    if doc == nil then
+        return
+    end
+    local show_adv = mcm.is_advanced_enabled()
+    local body = doc:GetElementById("mcm_body")
+    if body ~= nil then
+        body:SetClass("advanced_cfg", show_adv)
+    end
+    for _, entry in ipairs(mcm.section_headers or {}) do
+        local ele = doc:GetElementById(entry.id)
+        if ele ~= nil then
+            ele.inner_rml = mcm.escape_xml(mcm.format_section_label(entry.label, show_adv))
+        end
+    end
+    for _, entry in ipairs(mcm.subtitles or {}) do
+        local ele = doc:GetElementById(entry.id)
+        if ele ~= nil then
+            ele.inner_rml = mcm.escape_xml(mcm.format_subtitle(entry.text, show_adv))
+        end
+    end
+    if not mcm.dirty then
+        mcm.set_status(doc, show_adv and "Edits cam_user.cfg & user.bnd live" or "")
+    end
+    if not mcm.is_panel_focused(doc) then
+        local active_mod = mcm.visible_mods[mcm.active_mod_idx]
+        local desc_ele = doc:GetElementById("mcm_desc")
+        if desc_ele ~= nil and active_mod ~= nil then
+            desc_ele.inner_rml = mcm.escape_xml(mcm.format_subtitle(active_mod.subtitle or "", show_adv))
+        end
+    end
+    local key_ele = doc:GetElementById("mcm_cfgkey")
+    if key_ele ~= nil then
+        if not show_adv then
+            key_ele.inner_rml = ""
+        else
+            local focused = (rmlui and rmlui.contexts and rmlui.contexts.main) and rmlui.contexts.main.focus_element or nil
+            if focused ~= nil then
+                mcm.show_desc(focused)
+            end
+        end
+    end
+end
+
 function mcm.set_var(doc, var_entry, new_val)
+    if var_entry.var == "mcm_show_cfg_details" then
+        local ok, err = true, nil
+        local enabled = (new_val ~= 0)
+        if mcm_store and mcm_store.set_show_cfg_details then
+            ok, err = mcm_store.set_show_cfg_details(enabled)
+        end
+        local var_idx = mcm.var_index[var_entry.var]
+        if var_idx then
+            mcm.values[var_idx] = enabled and 1 or 0
+            mcm.update_var_ui(doc, var_idx)
+        end
+        mcm.dirty = true
+        mcm.refresh_advanced_ui(doc)
+        if ok == false then
+            mcm.set_status(doc, err or "Active now, but save limit reached")
+        else
+            mcm.set_status(doc, "Changes active immediately (auto-saves on Back)")
+        end
+        return
+    end
+
     local ok, err = true, nil
     if var_entry.type == "flag" then
         if new_val ~= 0 then
@@ -615,6 +715,82 @@ function mcm.on_panel_focus(ele)
     mcm.show_desc(ele)
 end
 
+local function format_bind_config_line(item, ele)
+    local keys = {}
+    if ele ~= nil and ele.QuerySelectorAll ~= nil then
+        local ok, key_eles = pcall(function()
+            return ele:QuerySelectorAll("shock2_bindkey")
+        end)
+        if ok and type(key_eles) == "table" then
+            for _, k_ele in ipairs(key_eles) do
+                local raw = tostring(k_ele.inner_rml or "")
+                local txt = string.gsub(raw, "<[^>]*>", "")
+                txt = string.match(txt, "^%s*(.-)%s*$") or ""
+                if txt ~= "" then
+                    table.insert(keys, txt)
+                end
+            end
+        end
+    end
+    local key_str = (#keys > 0) and table.concat(keys, ", ") or "<key>"
+    local cmd = tostring(item.command or "")
+    local cmd_str = string.find(cmd, "%s") and ('"' .. cmd .. '"') or cmd
+    return "user.bnd: bind " .. key_str .. " " .. cmd_str
+end
+
+function mcm.format_config_line(item, ele)
+    if item == nil then
+        return ""
+    end
+    if item.type == "bind" then
+        return format_bind_config_line(item, ele)
+    end
+
+    local var_name = item.var
+    if not var_name then
+        return ""
+    end
+    local idx = mcm.var_index[var_name]
+    local cur = idx and mcm.values[idx] or nil
+
+    if item.type == "default_fm" then
+        local opts = item.options or {}
+        local opt = cur and opts[cur] or nil
+        if opt and opt[1] ~= nil then
+            return "kexengine.cfg: " .. tostring(var_name) .. "=" .. tostring(opt[1]) .. " (default Last Played)"
+        end
+        return "kexengine.cfg: ; " .. tostring(var_name) .. " (unset, default Last Played)"
+    end
+
+    if item.non_cfg == true then
+        local val = (cur ~= nil) and cur or (item.default or 0)
+        return "kexengine.cfg: " .. tostring(var_name) .. "=" .. tostring(val) .. " (default " .. tostring(item.default or 0) .. ")"
+    end
+
+    if item.type == "flag" then
+        local active = (cur ~= nil) and cur or (item.default or 0)
+        local def_str = ((item.default or 0) ~= 0) and "1" or "unset"
+        if active ~= 0 then
+            return "cam_user.cfg: " .. tostring(var_name) .. " 1 (default " .. def_str .. ")"
+        end
+        return "cam_user.cfg: ; " .. tostring(var_name) .. " (unset, default " .. def_str .. ")"
+    end
+
+    if item.type == "choice" then
+        local opts = item.options or {}
+        local opt = cur and opts[cur] or nil
+        local def_opt = opts[item.default_idx or 1]
+        local def_str = (def_opt and def_opt[1] ~= nil) and tostring(def_opt[1]) or "unset"
+        if opt and opt[1] ~= nil then
+            return "cam_user.cfg: " .. tostring(var_name) .. " " .. tostring(opt[1]) .. " (default " .. def_str .. ")"
+        end
+        return "cam_user.cfg: ; " .. tostring(var_name) .. " (unset, default " .. def_str .. ")"
+    end
+
+    local val = (cur ~= nil) and cur or (item.default or 0)
+    return "cam_user.cfg: " .. tostring(var_name) .. " " .. tostring(val) .. " (default " .. tostring(item.default or 0) .. ")"
+end
+
 function mcm.show_desc(ele)
     if ele == nil then
         return
@@ -635,19 +811,8 @@ function mcm.show_desc(ele)
 
     local key_ele = doc:GetElementById("mcm_cfgkey")
     if key_ele ~= nil then
-        if item.type == "bind" then
-            key_ele.inner_rml = mcm.escape_xml("user.bnd: " .. tostring(item.command or ""))
-        elseif item.type == "default_fm" then
-            key_ele.inner_rml = mcm.escape_xml("kexengine.cfg: " .. tostring(item.var or "mcm_default_fm") .. " (default Last Played)")
-        elseif item.var then
-            local def_label = tostring(item.default or 0)
-            if item.type == "choice" and item.options then
-                local def_opt = item.options[item.default_idx or 1]
-                if def_opt and def_opt[2] then
-                    def_label = tostring(def_opt[2])
-                end
-            end
-            key_ele.inner_rml = mcm.escape_xml("cam_user.cfg: " .. tostring(item.var) .. " (default " .. def_label .. ")")
+        if mcm.is_advanced_enabled() then
+            key_ele.inner_rml = mcm.escape_xml(mcm.format_config_line(item, ele))
         else
             key_ele.inner_rml = ""
         end
@@ -924,7 +1089,7 @@ function mcm.on_search_focus(ele)
     mcm.set_panel_focus(doc, true)
     local desc_ele = doc:GetElementById("mcm_desc")
     if desc_ele ~= nil then
-        desc_ele.inner_rml = mcm.escape_xml("Filter settings by name, config variable, description, or section. Press Down or Enter to jump to results.")
+        desc_ele.inner_rml = mcm.escape_xml("Type to filter settings. Press Down or Enter to jump to results.")
     end
     local key_ele = doc:GetElementById("mcm_cfgkey")
     if key_ele ~= nil then
@@ -1001,6 +1166,9 @@ function mcm.render_ui(doc)
         return
     end
 
+    local show_adv = mcm.is_advanced_enabled()
+    mcm.section_headers = {}
+    mcm.subtitles = {}
     mcm.search_index = {}
     for i = 1, #mcm.vars do
         mcm.var_rows[i] = {}
@@ -1032,7 +1200,9 @@ function mcm.render_ui(doc)
 
         local rows = {}
         if mod_def.subtitle then
-            table.insert(rows, '<mcm_subtitle>' .. mcm.escape_xml(mod_def.subtitle) .. '</mcm_subtitle>')
+            local sub_id = "mcm_sub_" .. m_idx
+            table.insert(mcm.subtitles, { id = sub_id, text = mod_def.subtitle })
+            table.insert(rows, '<mcm_subtitle id="' .. sub_id .. '">' .. mcm.escape_xml(mcm.format_subtitle(mod_def.subtitle, show_adv)) .. '</mcm_subtitle>')
         end
 
         local searchable = (mod_def.searchable == true)
@@ -1066,7 +1236,7 @@ function mcm.render_ui(doc)
                 .. ' maxlength="64"'
                 .. ' mcm-mod="' .. m_idx .. '"'
                 .. ' mcm-mod-id="' .. safe_id .. '"'
-                .. ' placeholder="Search settings (name, cvar, section)..."'
+                .. ' placeholder="Search settings..."'
                 .. ' value="' .. init_q .. '"'
                 .. ' onchange="mcm.on_search_change(event, document)"'
                 .. ' onfocus="mcm.on_search_focus(element)" />'
@@ -1082,7 +1252,8 @@ function mcm.render_ui(doc)
         for i_idx, item in ipairs(mod_def.items or {}) do
             if item.type == "header" then
                 local sec_id = "mcm_sec_" .. m_idx .. "_" .. i_idx
-                table.insert(rows, '<mcm_section id="' .. sec_id .. '">' .. mcm.escape_xml(item.label) .. '</mcm_section>')
+                table.insert(mcm.section_headers, { id = sec_id, label = item.label })
+                table.insert(rows, '<mcm_section id="' .. sec_id .. '">' .. mcm.escape_xml(mcm.format_section_label(item.label, show_adv)) .. '</mcm_section>')
                 if searchable then
                     cur_section = {
                         header_id = sec_id,
@@ -1224,7 +1395,7 @@ function mcm.select_mod(doc, idx, focus_first)
     local desc_ele = doc:GetElementById("mcm_desc")
     local key_ele = doc:GetElementById("mcm_cfgkey")
     if desc_ele ~= nil and active_mod ~= nil then
-        desc_ele.inner_rml = mcm.escape_xml(active_mod.subtitle or "")
+        desc_ele.inner_rml = mcm.escape_xml(mcm.format_subtitle(active_mod.subtitle or "", mcm.is_advanced_enabled()))
     end
     if key_ele ~= nil then
         key_ele.inner_rml = ""
@@ -1304,7 +1475,11 @@ function mcm.reset_active_mod(doc)
                 table.insert(mod_indices, var_idx)
                 table.insert(reset_vars, entry.var)
             end
-            if entry.type == "flag" then
+            if entry.var == "mcm_show_cfg_details" then
+                if mcm_store and mcm_store.set_show_cfg_details then
+                    mcm_store.set_show_cfg_details(false)
+                end
+            elseif entry.type == "flag" then
                 if (item.default or 0) ~= 0 then
                     kex.execute("set " .. entry.var .. " 1")
                 else
@@ -1333,6 +1508,11 @@ function mcm.reset_active_mod(doc)
     thief.meta_snd_play("select")
     mcm.dirty = true
     mcm.sync_vars(doc, mod_indices)
+    mcm.refresh_advanced_ui(doc)
+    local focused = (rmlui and rmlui.contexts and rmlui.contexts.main) and rmlui.contexts.main.focus_element or nil
+    if focused ~= nil then
+        mcm.show_desc(focused)
+    end
     mcm.set_status(doc, "Reset " .. mod_def.title .. " defaults (auto-saves on Back)")
 end
 
@@ -1479,6 +1659,7 @@ function mcm.on_load(doc)
         end, nil, true)
     end
     mcm.select_mod(doc, mcm.active_mod_idx or 1, false)
+    mcm.refresh_advanced_ui(doc)
 end
 
 function mcm.on_show(doc)
@@ -1489,8 +1670,9 @@ function mcm.on_show(doc)
     if mcm.dirty then
         mcm.set_status(doc, "Changes active immediately (auto-saves on Back)")
     else
-        mcm.set_status(doc, "Edits cam_user.cfg & user.bnd live")
+        mcm.set_status(doc, mcm.is_advanced_enabled() and "Edits cam_user.cfg & user.bnd live" or "")
     end
+    mcm.refresh_advanced_ui(doc)
     gscript.autofocus(doc)
 end
 

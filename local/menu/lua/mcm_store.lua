@@ -15,13 +15,15 @@ mcm_store = mcm_store or {
     fm_boot_applied = false,
     NON_CFG_VARS = {
         mcm_default_fm = true,
-        mcm_last_fm = true
+        mcm_last_fm = true,
+        mcm_show_cfg_details = true
     }
 }
 mcm_store.fm_boot_applied = (mcm_store.fm_boot_applied == true)
 mcm_store.NON_CFG_VARS = mcm_store.NON_CFG_VARS or {}
 mcm_store.NON_CFG_VARS.mcm_default_fm = true
 mcm_store.NON_CFG_VARS.mcm_last_fm = true
+mcm_store.NON_CFG_VARS.mcm_show_cfg_details = true
 
 function mcm_store.encode_token(str)
     local s = tostring(str or "")
@@ -82,6 +84,24 @@ end
 
 function mcm_store.set_last_fm(name)
     return write_token_var("mcm_last_fm", name)
+end
+
+function mcm_store.get_show_cfg_details()
+    if not mcm_store.loaded then
+        mcm_store.load()
+    end
+    return mcm_store.overrides["mcm_show_cfg_details"] == "1"
+end
+
+function mcm_store.set_show_cfg_details(enabled)
+    if not mcm_store.loaded then
+        mcm_store.load()
+    end
+    if enabled then
+        return mcm_store.set("mcm_show_cfg_details", "1")
+    end
+    mcm_store.overrides["mcm_show_cfg_details"] = nil
+    return mcm_store.flush()
 end
 
 function mcm_store.is_valid_var(name)

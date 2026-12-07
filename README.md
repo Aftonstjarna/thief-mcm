@@ -195,6 +195,11 @@ registration file at `local/luamod/mcm_<your_mod>.lua`.
 
 ## Changelog
 
+### v1.4.0-beta.1
+- Added the **Advanced: Show Config & Bind Details** toggle (`mcm_show_cfg_details`, off by default, persisted in `kexengine.cfg`) under **Engine Tweaks** → **Startup & Campaigns**. When enabled, section headers show `(cam_user.cfg)` / `(user.bnd)` filenames and the footer displays the live config or keybind line being modified (for example `cam_user.cfg: qs_min_hp_pct 20 (default 50)` or `user.bnd: bind Alt+S "eval qs_hook %squick_save"`).
+- Flattened sidebar items, setting rows, and keybind rows in `local/menu/rcss/mcm.rcss` to divider-separated list rows with hover/focus/active highlights instead of nested rounded cards.
+- Cleaned up UI copy: removed idle placeholder text, renamed `"Booleans"` section headers to `"Restrictions"` / `"Behavior"` / `"Alerts"`, shortened the search bar placeholder/help text, and removed duplicate trailing cvar names from setting descriptions.
+
 ### v1.3.0
 - Added a live setting search bar to **Engine Tweaks** to filter settings by
   name, config variable, description, option value, or section (with `Ctrl+F`

@@ -20,14 +20,14 @@
                 <mcm_header>
                     <mcm_title>Mod Configuration</mcm_title>
                     <mcm_active_mod id="mcm_active_title"></mcm_active_mod>
-                    <mcm_status id="mcm_status">Edits cam_user.cfg &amp; user.bnd live</mcm_status>
+                    <mcm_status id="mcm_status"></mcm_status>
                 </mcm_header>
                 <mcm_body>
                     <mcm_sidebar id="mcm_sidebar"></mcm_sidebar>
                     <mcm_panels id="mcm_panels"></mcm_panels>
                 </mcm_body>
                 <mcm_footer>
-                    <mcm_desc id="mcm_desc">Select a setting to inspect or edit.</mcm_desc>
+                    <mcm_desc id="mcm_desc"></mcm_desc>
                     <mcm_cfgkey id="mcm_cfgkey"></mcm_cfgkey>
                 </mcm_footer>
             </mcm_window>

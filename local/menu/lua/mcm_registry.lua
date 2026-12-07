@@ -59,7 +59,7 @@ mcm_registry.register({
             desc = "Quickload keybind routed through Commitment Issues restrictions (default Alt+L)."
         },
 
-        { type = "header", label = "Booleans (cam_user.cfg)" },
+        { type = "header", label = "Restrictions (cam_user.cfg)" },
         {
             type = "bool",
             var = "qs_block_enabled",
@@ -142,7 +142,7 @@ mcm_registry.register({
     title = "Safe Autosave",
     subtitle = "Periodic autosave when alive, healthy, and out of danger",
     items = {
-        { type = "header", label = "Booleans (cam_user.cfg)" },
+        { type = "header", label = "Behavior (cam_user.cfg)" },
         {
             type = "bool",
             var = "autosave_on_start",
@@ -224,7 +224,7 @@ mcm_registry.register({
     title = "Detection Notification",
     subtitle = "On-screen alert when Ghost / undetected status is lost",
     items = {
-        { type = "header", label = "Booleans (cam_user.cfg)" },
+        { type = "header", label = "Alerts (cam_user.cfg)" },
         {
             type = "bool",
             var = "detect_notify_show_source",
@@ -292,6 +292,14 @@ mcm_registry.register({
             },
             desc = "Campaign or Fan Mission to load automatically on game startup (applies on next launch; Last Played keeps your previous session)."
         },
+        {
+            type = "bool",
+            var = "mcm_show_cfg_details",
+            label = "Advanced: Show Config & Bind Details",
+            default = 0,
+            non_cfg = true,
+            desc = "Show config/bind filenames in section headers and the active config line in the footer."
+        },
 
         { type = "header", label = "UI Scaling (cam_user.cfg)" },
         {
@@ -299,7 +307,7 @@ mcm_registry.register({
             var = "ui_scale_integral",
             label = "Integer UI Scaling",
             default = 0,
-            desc = "Snap HUD scale to integer multiples (set 0 to allow fractional ui_scale_factor)."
+            desc = "Snap HUD scale to integer multiples (disable to allow fractional UI Scale Factor)."
         },
         {
             type = "choice",
@@ -330,7 +338,7 @@ mcm_registry.register({
                 { "3", "3x" },
                 { "4", "4x" }
             },
-            desc = "Snap UI scaling to multiples of this integer factor (ui_scale_multiples_of)."
+            desc = "Snap UI scaling to multiples of this integer factor."
         },
 
         { type = "header", label = "HUD & Inventory (cam_user.cfg)" },
@@ -364,7 +372,7 @@ mcm_registry.register({
                 { "-0.015", "-0.015" },
                 { "-0.025", "-0.025" }
             },
-            desc = "Vertical/edge margin around the status HUD elements (inv_status_margin)."
+            desc = "Vertical and edge margin around the status HUD elements."
         },
         {
             type = "choice",
@@ -380,7 +388,7 @@ mcm_registry.register({
                 { "0.15", "0.15" },
                 { "0.18", "0.18" }
             },
-            desc = "Height of equipped inventory/weapon icon overlay (inv_obj_height)."
+            desc = "Height of the equipped inventory and weapon icon overlay."
         },
         {
             type = "enum",
@@ -404,7 +412,7 @@ mcm_registry.register({
             var = "mcm_hud_hide_reticule",
             label = "Hide Crosshair with HUD",
             default = 1,
-            desc = "Also hide the center crosshair when using the Toggle HUD hotkey (requires thief-mcm.kpf enabled in Extras -> Mods)."
+            desc = "Also hide the center crosshair when using the Toggle HUD hotkey (requires Mod Config Menu enabled in Extras -> Mods)."
         },
 
         { type = "header", label = "Subtitles (cam_user.cfg)" },
@@ -428,7 +436,7 @@ mcm_registry.register({
             var = "subtitles_show_volume",
             label = "Show Subtitle Volume",
             default = 1,
-            desc = "Show loudness indicator next to spoken subtitles (subtitles_show_volume)."
+            desc = "Show loudness indicator next to spoken subtitles."
         },
         {
             type = "bool",
@@ -445,7 +453,7 @@ mcm_registry.register({
             min = 10,
             max = 150,
             step = 10,
-            desc = "Maximum distance at which AI bark subtitles are displayed (subtitles_max_dist_bark)."
+            desc = "Maximum distance at which AI bark subtitles are displayed."
         },
         {
             type = "int",
@@ -457,7 +465,7 @@ mcm_registry.register({
             step = 250,
             suffix = " ms",
             zero_label = "None (0 ms)",
-            desc = "Extra milliseconds subtitles remain visible after audio ends (subtitles_extra_time)."
+            desc = "Extra milliseconds subtitles remain visible after audio ends."
         },
         {
             type = "int",
@@ -467,7 +475,7 @@ mcm_registry.register({
             min = 1,
             max = 12,
             step = 1,
-            desc = "Maximum simultaneous subtitles shown on screen (subtitles_max_count)."
+            desc = "Maximum simultaneous subtitles shown on screen."
         },
 
         { type = "header", label = "Textures & Models (cam_user.cfg)" },
@@ -502,14 +510,14 @@ mcm_registry.register({
             var = "mipmap_mode",
             label = "Texture Mipmaps",
             default = 1,
-            desc = "Enable or disable texture mipmapping (mipmap_mode)."
+            desc = "Use mipmaps for distant world and object textures."
         },
         {
             type = "bool",
             var = "lm_mipmap_mode",
             label = "Lightmap Mipmaps",
             default = 0,
-            desc = "Enable or disable lightmap mipmapping (lm_mipmap_mode)."
+            desc = "Use mipmaps for surface lightmaps."
         },
         {
             type = "bool",
@@ -525,21 +533,21 @@ mcm_registry.register({
             var = "fogging",
             label = "Distance Fog",
             default = 1,
-            desc = "Enable or disable distance fog rendering (fogging)."
+            desc = "Render distance fog in outdoor and large areas."
         },
         {
             type = "bool",
             var = "render_weather",
             label = "Weather Effects",
             default = 1,
-            desc = "Enable or disable rain and snow effects (render_weather)."
+            desc = "Render rain and snow weather particles."
         },
         {
             type = "bool",
             var = "enhanced_sky",
             label = "Enhanced Sky",
             default = 1,
-            desc = "Enable or disable enhanced sky rendering (enhanced_sky)."
+            desc = "Render the enhanced layered sky."
         },
         {
             type = "choice",
@@ -554,7 +562,7 @@ mcm_registry.register({
                 { "7.5", "7.5" },
                 { "10.0", "10.0", aliases = { "10" } }
             },
-            desc = "Intensity multiplier for post-processing bloom (bloomscale)."
+            desc = "Intensity multiplier for post-processing bloom."
         },
         {
             type = "choice",
@@ -568,7 +576,7 @@ mcm_registry.register({
                 { "0.9", "0.9" },
                 { "1.0", "1.0", aliases = { "1" } }
             },
-            desc = "Brightness cutoff above which pixels contribute to bloom (bloom_threshold)."
+            desc = "Brightness cutoff above which pixels contribute to bloom."
         },
         {
             type = "choice",
@@ -582,14 +590,14 @@ mcm_registry.register({
                 { "0.7", "0.7 (Default)" },
                 { "1.0", "1.0", aliases = { "1" } }
             },
-            desc = "Color saturation of the bloom glow effect (bloom_saturation)."
+            desc = "Color saturation of the bloom glow effect."
         },
 
         { type = "header", label = "Frame Pacing & Physics (cam_user.cfg)" },
         {
             type = "choice",
             var = "slowframe",
-            label = "Min Frame Time (slowframe)",
+            label = "Min Frame Time",
             default_idx = 1,
             options = {
                 { nil, "Default (Unset)" },
@@ -598,14 +606,14 @@ mcm_registry.register({
                 { "4", "4 ms (250 FPS)" },
                 { "8", "8 ms (125 FPS)" }
             },
-            desc = "Minimum frame time in ms (slowframe 1 fixes >480 Hz monitors capped at 480 FPS)."
+            desc = "Minimum frame time in ms (1 ms fixes >480 Hz monitors capped at 480 FPS)."
         },
         {
             type = "bool",
             var = "phys_interpolate",
             label = "Physics Interpolation",
             default = 1,
-            desc = "Smooth physics interpolation for fixed simulation tick rates (phys_interpolate)."
+            desc = "Interpolate physics motion between fixed simulation ticks."
         },
         {
             type = "enum",
@@ -617,7 +625,7 @@ mcm_registry.register({
                 { 60, "60 Hz" },
                 { 120, "120 Hz" }
             },
-            desc = "Fixed physics simulation rate in Hz (phys_freq)."
+            desc = "Fixed physics simulation rate in Hz."
         },
 
         { type = "header", label = "Movement & Physics (cam_user.cfg)" },
@@ -640,14 +648,14 @@ mcm_registry.register({
             var = "new_mantle",
             label = "Enhanced Mantling",
             default = 1,
-            desc = "Use NewDark enhanced mantling mechanics (new_mantle)."
+            desc = "Use NewDark enhanced mantling."
         },
         {
             type = "bool",
             var = "force_correct_rope_lengths",
             label = "Correct Rope Lengths",
             default = 1,
-            desc = "Match physical rope/vine length to numerical length (force_correct_rope_lengths)."
+            desc = "Match physical rope and vine length to their defined length."
         },
         {
             type = "bool",
@@ -663,7 +671,7 @@ mcm_registry.register({
             var = "enhanced_aidetect_trace",
             label = "Enhanced AI Body Trace",
             default = 1,
-            desc = "Prevent AIs from seeing bodies through closed doors (enhanced_aidetect_trace)."
+            desc = "Prevent AIs from seeing bodies through closed doors."
         },
 
         { type = "header", label = "Utility Keybinds (user.bnd)" },
@@ -672,14 +680,14 @@ mcm_registry.register({
             filter = "kbm",
             label = "Toggle HUD (KBM)",
             command = "set mcm_hud_toggle 1",
-            desc = "Show or hide the in-game HUD mid-mission (requires thief-mcm.kpf enabled in Extras -> Mods)."
+            desc = "Show or hide the in-game HUD mid-mission (requires Mod Config Menu enabled in Extras -> Mods)."
         },
         {
             type = "bind",
             filter = "gamepad",
             label = "Toggle HUD (Gamepad)",
             command = "set mcm_hud_toggle 1",
-            desc = "Optional gamepad binding to show or hide the in-game HUD (requires thief-mcm.kpf enabled in Extras -> Mods)."
+            desc = "Optional gamepad binding to show or hide the in-game HUD (requires Mod Config Menu enabled in Extras -> Mods)."
         },
         {
             type = "bind",
