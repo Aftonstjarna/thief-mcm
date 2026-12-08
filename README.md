@@ -1,4 +1,4 @@
-# Mod Configuration Menu (MCM) (`thief-mcm.kpf`)
+# Mod Configuration Menu (MCM) (`ae-mcm.kpf`)
 
 **Author:** Aftonstjarna
 
@@ -25,7 +25,7 @@ install individually.
   reveals config/bind filenames in section headers and the live config line in
   the footer), UI scale factor/multiples,
   integer UI scaling, status HUD height/margin, item icon height & auto-hide
-  timer, Toggle HUD hotkey (KBM & Gamepad, requires `thief-mcm.kpf` enabled)
+  timer, Toggle HUD hotkey (KBM & Gamepad, requires `ae-mcm.kpf` enabled)
   with **Hide Crosshair with HUD** option, subtitle font/sizing,
   texture/lightmap filtering & mipmaps, classic model detail, fog/weather/sky/bloom
   tweaks, `slowframe` min frame time, physics rate, jump speed boost, enhanced
@@ -52,7 +52,7 @@ the matching `.kpf` mod is installed and enabled in **Extras** → **Mods**:
 
 ## Included Files
 
-- `mods/thief-mcm.kpf`
+- `mods/ae-mcm.kpf`
 - `local/menu/dialog_mcm_confirm.rml`
 - `local/menu/main.rml`
 - `local/menu/mcm.rml`
@@ -67,8 +67,8 @@ the matching `.kpf` mod is installed and enabled in **Extras** → **Mods**:
 
 1. Open your *Thief: The Dark Project Remastered* install folder (`$GAME_DIR`)
    (In Steam: right-click the game → **Manage** → **Browse local files**).
-2. Extract `thief-mcm-<version>.zip` directly into `$GAME_DIR/` so
-   `mods/thief-mcm.kpf` goes into `$GAME_DIR/mods/` and `local/menu/...`
+2. Extract `ae-mcm-<version>.zip` directly into `$GAME_DIR/` so
+   `mods/ae-mcm.kpf` goes into `$GAME_DIR/mods/` and `local/menu/...`
    goes into `$GAME_DIR/local/menu/`.
 3. **Add the `-local` launch option in Steam** (required so the game loads the
    menu files in `local/`):
@@ -97,9 +97,9 @@ and are re-applied automatically on Main Menu startup by
 
 ### Example installed folder layout
 
-Extracting `thief-mcm-<version>.zip` into the root of your game install folder
+Extracting `ae-mcm-<version>.zip` into the root of your game install folder
 places `local/` alongside the base `menu/` folder (multiple `-local` mods share
-`local/menu/`) and `thief-mcm.kpf` inside `mods/`:
+`local/menu/`) and `ae-mcm.kpf` inside `mods/`:
 
 ```text
 Thief The Dark Project Remastered/
@@ -117,7 +117,7 @@ Thief The Dark Project Remastered/
 │       ├── main_extras.rml
 │       └── mcm.rml
 └── mods/
-    └── thief-mcm.kpf
+    └── ae-mcm.kpf
 ```
 
 ### Why `local/` and `-local` are required
@@ -215,8 +215,8 @@ registration file at `local/luamod/mcm_<your_mod>.lua`.
   (hold/toggle), `+creepon` / `creepon` (hold/toggle), and `+walkslow` /
   `+backslow` so Thief 2-style walk-by-default and Shift-to-run controls can be
   bound in-game.
-- Packaged combined versioned release archive (`thief-mcm-<version>.zip`) with
-  `mods/thief-mcm.kpf` and `local/menu/...` at the archive root for
+- Packaged combined versioned release archive (`ae-mcm-<version>.zip`) with
+  `mods/ae-mcm.kpf` and `local/menu/...` at the archive root for
   single-extract installation.
 
 ### v1.4.1
