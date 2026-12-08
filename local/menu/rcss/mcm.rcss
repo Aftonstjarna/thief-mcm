@@ -3,28 +3,29 @@ background {
 }
 
 body {
-    --label-font-size: 25dp;
-    --widget-font-size: 22dp;
+    --label-font-size: 29dp;
+    --widget-font-size: 25dp;
     --widget-color: #fbfbfe;
-    --panel-border: #6b5839;
-    --panel-bg: #07090ee6;
-    --sidebar-bg: #0c0f16cc;
-    --row-border: #2c271d;
-    --row-bg: #10141cbb;
+    --frame-outer: #2f2e34;
+    --frame-mid: #141317;
+    --frame-inner: #26252b;
+    --panel-bg: #000000;
 }
 
 mcm_window {
+    box-sizing: border-box;
     position: relative;
     display: flex;
     flex-direction: column;
     width: 1520dp;
-    height: 940dp;
+    height: 950dp;
     margin-left: auto;
     margin-right: auto;
-    margin-top: 40dp;
-    background-color: var(--panel-bg);
-    border: 2dp var(--panel-border);
-    border-radius: 4dp;
+    margin-top: 34dp;
+    padding: 8dp;
+    background-color: var(--frame-mid);
+    border: 4dp var(--frame-outer);
+    border-radius: 6dp;
 }
 
 mcm_header {
@@ -35,14 +36,13 @@ mcm_header {
     height: 76dp;
     padding-left: 32dp;
     padding-right: 32dp;
-    border-bottom: 1dp var(--panel-border);
-    background-color: #0b0e14dd;
+    border-bottom: 2dp var(--frame-inner);
+    background-color: var(--panel-bg);
 }
 
 mcm_title {
     display: block;
-    font-size: 28pt;
-    font-weight: bold;
+    font-size: var(--title-font-size);
     color: var(--title-color);
     font-effect: var(--title-font-effect);
     margin-right: 28dp;
@@ -68,6 +68,7 @@ mcm_body {
     flex-direction: row;
     flex-grow: 1;
     height: 740dp;
+    background-color: var(--panel-bg);
 }
 
 /* Left sidebar: Mod list */
@@ -76,11 +77,11 @@ mcm_sidebar {
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    gap: 4dp;
-    width: 430dp;
-    padding: 16dp;
-    border-right: 1dp var(--panel-border);
-    background-color: var(--sidebar-bg);
+    gap: 12dp;
+    width: 420dp;
+    padding: 16dp 18dp;
+    border-right: 2dp var(--frame-inner);
+    background-color: var(--panel-bg);
     overflow-y: auto;
     clip: auto;
 }
@@ -92,32 +93,37 @@ mcm_mod_item {
     display: flex;
     align-items: center;
     width: 100%;
-    min-height: 54dp;
-    padding: 10dp 16dp;
-    border: 0dp #00000000;
-    border-left: 3dp #00000000;
-    border-radius: 0dp;
-    background-color: #00000000;
+    min-height: 60dp;
+    padding: 12dp 18dp;
+    border: 1dp var(--button-color);
+    border-radius: 8dp;
+    background-color: var(--panel-bg);
     color: var(--button-color);
-    font-size: 19pt;
-    line-height: 1.25;
+    font-size: 21pt;
+    line-height: 1.2;
 }
 
 mcm_mod_item:hover,
 mcm_mod_item:focus {
-    background-color: #161b24cc;
-    border-left-color: var(--button-focus-color);
+    background-color: var(--panel-bg);
+    border-color: var(--button-focus-color);
     color: var(--button-focus-color);
 }
 
-mcm_mod_item.active {
-    border-left-color: var(--button-active-color);
+mcm_mod_item:active {
+    background-color: var(--panel-bg);
+    border-color: var(--button-active-color);
     color: var(--button-active-color);
-    background-color: #191d24e6;
+}
+
+mcm_mod_item.active {
+    background-color: var(--panel-bg);
+    border-color: var(--button-active-color);
+    color: var(--button-active-color);
 }
 
 mcm_mod_item.active:focus {
-    border-left-color: var(--alt-button-color);
+    border-color: var(--alt-button-color);
     color: var(--alt-button-color);
 }
 
@@ -125,8 +131,8 @@ mcm_sidebar_sep {
     display: block;
     width: 100%;
     height: 1dp;
-    margin: 6dp 0dp;
-    background-color: var(--panel-border);
+    margin: 4dp 0dp;
+    background-color: var(--color);
 }
 
 /* Right pane: Active mod settings */
@@ -135,7 +141,8 @@ mcm_panels {
     box-sizing: border-box;
     display: block;
     flex-grow: 1;
-    padding: 20dp 28dp 20dp 28dp;
+    padding: 16dp 24dp 20dp 24dp;
+    background-color: var(--panel-bg);
     overflow-y: auto;
     clip: auto;
 }
@@ -164,12 +171,16 @@ mcm_search_bar {
     align-items: center;
     gap: 10dp;
     width: 100%;
-    height: 52dp;
+    height: 54dp;
     margin-bottom: 14dp;
     padding: 0dp 16dp;
-    border: 1dp var(--panel-border);
-    border-radius: 4dp;
-    background-color: #0c1018cc;
+    border: 1dp var(--button-color);
+    border-radius: 8dp;
+    background-color: var(--panel-bg);
+}
+
+mcm_search_bar:hover {
+    border-color: var(--button-focus-color);
 }
 
 input.mcm_search_input {
@@ -185,7 +196,7 @@ input.mcm_search_input {
     color: var(--widget-color);
     caret-color: var(--button-focus-color);
     font-family: var(--alt-font-family);
-    font-size: 18pt;
+    font-size: 20pt;
     line-height: 28dp;
 }
 
@@ -213,9 +224,9 @@ mcm_search_clear {
     display: block;
     flex-shrink: 0;
     padding: 5dp 14dp;
-    border: 1dp var(--row-border);
-    border-radius: 2dp;
-    background-color: #191d24e6;
+    border: 1dp var(--button-color);
+    border-radius: 6dp;
+    background-color: var(--panel-bg);
     color: var(--button-color);
     font-family: var(--alt-font-family);
     font-size: 15pt;
@@ -254,15 +265,16 @@ mcm_section {
     box-sizing: border-box;
     display: block;
     width: 100%;
-    height: 44dp;
-    margin-top: 10dp;
+    height: 48dp;
+    margin-top: 12dp;
     margin-bottom: 12dp;
-    padding-left: 12dp;
-    border-bottom: 1dp var(--panel-border);
+    padding-left: 28dp;
+    padding-right: 28dp;
+    border-bottom: 1dp var(--color);
     font-family: var(--alt-font-family);
     font-size: 18pt;
-    line-height: 44dp;
-    color: var(--title-color);
+    line-height: 48dp;
+    color: var(--color);
 }
 
 /* Setting rows (booleans, ints, enums) */
@@ -275,13 +287,12 @@ mcm_row {
     flex-direction: row;
     align-items: center;
     width: 100%;
-    min-height: 62dp;
-    margin-bottom: 0dp;
-    padding: 10dp 18dp;
-    border: 0dp #00000000;
-    border-bottom: 1dp var(--row-border);
-    border-radius: 0dp;
-    background-color: #00000000;
+    min-height: 72dp;
+    margin-bottom: 10dp;
+    padding: 10dp 28dp;
+    border: 1dp #000000;
+    border-radius: 16dp;
+    background-color: var(--panel-bg);
     color: var(--button-color);
     font-size: var(--label-font-size);
     line-height: 1.2;
@@ -289,14 +300,14 @@ mcm_row {
 
 mcm_row:hover,
 mcm_row:focus {
-    background-color: #141922cc;
-    border-bottom-color: var(--button-focus-color);
+    background-color: var(--panel-bg);
+    border-color: var(--button-focus-color);
     color: var(--button-focus-color);
 }
 
 mcm_row:active {
-    background-color: #191f2be6;
-    border-bottom-color: var(--button-active-color);
+    background-color: var(--panel-bg);
+    border-color: var(--button-active-color);
     color: var(--button-active-color);
 }
 
@@ -306,21 +317,6 @@ mcm_label {
 }
 
 mcm_bool_text {
-    display: block;
-    margin-right: 18dp;
-    font-size: var(--widget-font-size);
-    color: var(--disabled-color);
-}
-
-mcm_row.checked mcm_bool_text {
-    color: var(--button-active-color);
-}
-
-mcm_row:not(.checked) mcm_bool_text .on_lbl {
-    display: none;
-}
-
-mcm_row.checked mcm_bool_text .off_lbl {
     display: none;
 }
 
@@ -414,14 +410,14 @@ mcm_arrow.inc:active {
 mcm_value {
     display: block;
     flex-grow: 1;
-    height: 44dp;
+    height: 48dp;
     margin-left: 8dp;
     margin-right: 8dp;
-    border: 1dp #3d3527;
-    border-radius: 2dp;
+    border: 1dp var(--button-color);
+    border-radius: 8dp;
     color: var(--widget-color);
     font-size: var(--widget-font-size);
-    line-height: 44dp;
+    line-height: 48dp;
     text-align: center;
 }
 
@@ -442,7 +438,7 @@ mcm_row.mcm_default_fm mcm_label {
 mcm_row.mcm_default_fm mcm_stepper {
     width: auto;
     min-width: 390dp;
-    max-width: 680dp;
+    max-width: 660dp;
     height: auto;
     min-height: 48dp;
     flex-shrink: 1;
@@ -458,9 +454,9 @@ mcm_row.mcm_default_fm mcm_value {
     flex-shrink: 1;
     width: auto;
     min-width: 294dp;
-    max-width: 584dp;
+    max-width: 564dp;
     height: auto;
-    min-height: 44dp;
+    min-height: 48dp;
     padding: 9dp 18dp;
     line-height: 1.2;
 }
@@ -470,7 +466,7 @@ mcm_row.mcm_default_fm mcm_value {
 .mcm_bind_wrap {
     display: block;
     width: 100%;
-    margin-bottom: 0dp;
+    margin-bottom: 10dp;
 }
 
 shock2_bind {
@@ -481,12 +477,11 @@ shock2_bind {
     flex-direction: row;
     align-items: center;
     width: 100%;
-    min-height: 62dp;
-    padding: 10dp 18dp;
-    border: 0dp #00000000;
-    border-bottom: 1dp var(--row-border);
-    border-radius: 0dp;
-    background-color: #00000000;
+    min-height: 72dp;
+    padding: 10dp 28dp;
+    border: 1dp #000000;
+    border-radius: 16dp;
+    background-color: var(--panel-bg);
     color: var(--button-color);
     font-size: var(--label-font-size);
     line-height: 1.2;
@@ -494,20 +489,20 @@ shock2_bind {
 
 shock2_bind:focus,
 shock2_bind:hover {
-    background-color: #141922cc;
-    border-bottom-color: var(--button-focus-color);
+    background-color: var(--panel-bg);
+    border-color: var(--button-focus-color);
     color: var(--button-focus-color);
 }
 
 shock2_bind:active {
-    background-color: #191f2be6;
-    border-bottom-color: var(--button-active-color);
+    background-color: var(--panel-bg);
+    border-color: var(--button-active-color);
     color: var(--button-active-color);
 }
 
 shock2_bind:editing {
     background-color: #133305;
-    border-bottom-color: var(--button-active-color);
+    border-color: var(--button-active-color);
 }
 
 shock2_bindlabel {
@@ -527,7 +522,7 @@ shock2_bindkey {
     padding-right: 6dp;
     color: #cdcdcd;
     font-family: "Atkinson Hyperlegible Next";
-    font-size: 20pt;
+    font-size: 22pt;
 }
 
 /* Footer description & key hint */
@@ -537,11 +532,11 @@ mcm_footer {
     display: flex;
     flex-direction: row;
     align-items: center;
-    height: 82dp;
+    height: 76dp;
     padding-left: 32dp;
     padding-right: 32dp;
-    border-top: 1dp var(--panel-border);
-    background-color: #0b0e14dd;
+    border-top: 2dp var(--frame-inner);
+    background-color: var(--panel-bg);
 }
 
 mcm_desc {
@@ -566,12 +561,16 @@ mcm_cfgkey {
 /* Bottom action bar & binding state */
 
 menu_action.clickable {
-    color: var(--button-color);
+    color: var(--color);
 }
 
 menu_action.clickable:hover,
 menu_action.clickable:focus {
     color: var(--button-focus-color);
+}
+
+menu_action.clickable:active {
+    color: var(--button-active-color);
 }
 
 menu_action.binding {
