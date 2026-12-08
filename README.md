@@ -7,8 +7,8 @@ accessible from **Main Menu** → **Extras**. Lets you toggle booleans, adjust
 numeric and option settings in `cam_user.cfg`, and rebind mod hotkeys in
 `user.bnd` without leaving the game.
 
-https://github.com/user-attachments/assets/36413023-b448-4cb1-9acf-6161fad2a43f
 
+https://github.com/user-attachments/assets/e872eb00-699f-4877-a199-35954cce7c29
 
 
 ## Built-in Mod Pages
