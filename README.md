@@ -93,25 +93,28 @@ and are re-applied automatically on Main Menu startup by
   ~/.local/share/Steam/steamapps/compatdata/4200960/pfx/drive_c/users/steamuser/Saved Games/Nightdive Studios/Thief Remastered/user.bnd
   ```
 
-### Example `local/` folder layout
+### Example installed folder layout
 
-Place `local/` in the root of your game install folder (alongside the base
-`menu/` folder; multiple `-local` mods share `local/menu/`):
+Extracting `thief-mcm-<version>.zip` into the root of your game install folder
+places `local/` alongside the base `menu/` folder (multiple `-local` mods share
+`local/menu/`) and `thief-mcm.kpf` inside `mods/`:
 
 ```text
 Thief The Dark Project Remastered/
-└── local/
-    └── menu/
-        ├── lua/
-        │   ├── campaign.lua
-        │   ├── mcm.lua
-        │   ├── mcm_registry.lua
-        │   └── mcm_store.lua
-        ├── rcss/
-        │   └── mcm.rcss
-        ├── main.rml
-        ├── main_extras.rml
-        └── mcm.rml
+├── local/
+│   └── menu/
+│       ├── lua/
+│       │   ├── campaign.lua
+│       │   ├── mcm.lua
+│       │   ├── mcm_registry.lua
+│       │   └── mcm_store.lua
+│       ├── rcss/
+│       │   └── mcm.rcss
+│       ├── main.rml
+│       ├── main_extras.rml
+│       └── mcm.rml
+└── mods/
+    └── thief-mcm.kpf
 ```
 
 ### Why `local/` and `-local` are required
