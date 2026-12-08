@@ -29,7 +29,8 @@ install individually.
   with **Hide Crosshair with HUD** option, subtitle font/sizing,
   texture/lightmap filtering & mipmaps, classic model detail, fog/weather/sky/bloom
   tweaks, `slowframe` min frame time, physics rate, jump speed boost, enhanced
-  mantling, rope lengths, corpse physics, AI body tracing, and console edit
+  mantling, rope lengths, corpse physics, AI body tracing, Thief 2-style
+  movement keybinds (walk, run hold/toggle, creep hold/toggle), and console edit
   keybind.
 
 ### Pre-configured External Mods (Installed Separately)
@@ -201,6 +202,16 @@ registration file at `local/luamod/mcm_<your_mod>.lua`.
   `.kpf` archive).
 
 ## Changelog
+
+### v1.5.0-beta.1
+- Added a **Movement Keybinds (`user.bnd`)** section under **Engine Tweaks**
+  exposing `+walk`, `+back`, `+moveleft`, `+moveright`, `+runon` / `runon`
+  (hold/toggle), `+creepon` / `creepon` (hold/toggle), and `+walkslow` /
+  `+backslow` so Thief 2-style walk-by-default and Shift-to-run controls can be
+  bound in-game.
+- Packaged combined versioned release archive (`thief-mcm-<version>.zip`) with
+  `mods/thief-mcm.kpf` and `local/menu/...` at the archive root for
+  single-extract installation.
 
 ### v1.4.1
 - Restyled MCM to match the native Options and Mods menus: pure black interior

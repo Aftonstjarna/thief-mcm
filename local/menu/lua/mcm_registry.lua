@@ -275,7 +275,7 @@ mcm_registry.register({
 mcm_registry.register({
     id = "engine_tweaks",
     title = "Engine Tweaks",
-    subtitle = "UI scaling, HUD, subtitles, graphics, frame pacing, movement, and AI tracing in cam_user.cfg",
+    subtitle = "UI scaling, HUD, subtitles, graphics, frame pacing, movement, keybinds, and AI tracing",
     pinned = true,
     pin_order = 1,
     always_visible = true,
@@ -672,6 +672,78 @@ mcm_registry.register({
             label = "Enhanced AI Body Trace",
             default = 1,
             desc = "Prevent AIs from seeing bodies through closed doors."
+        },
+
+        { type = "header", label = "Movement Keybinds (user.bnd)" },
+        {
+            type = "bind",
+            filter = "kbm",
+            label = "Walk Forward",
+            command = "+walk",
+            desc = "Move forward at normal walking speed (bind W here with Run Hold on Shift for Thief 2-style controls)."
+        },
+        {
+            type = "bind",
+            filter = "kbm",
+            label = "Walk Backwards",
+            command = "+back",
+            desc = "Move backwards at walking speed instead of run speed."
+        },
+        {
+            type = "bind",
+            filter = "kbm",
+            label = "Walk Sidestep Left",
+            command = "+moveleft",
+            desc = "Sidestep left at walking speed instead of run speed."
+        },
+        {
+            type = "bind",
+            filter = "kbm",
+            label = "Walk Sidestep Right",
+            command = "+moveright",
+            desc = "Sidestep right at walking speed instead of run speed."
+        },
+        {
+            type = "bind",
+            filter = "kbm",
+            label = "Run (Hold)",
+            command = "+runon",
+            desc = "Hold to run while walking by default (pair with Walk Forward on W for Thief 2-style Shift-to-run)."
+        },
+        {
+            type = "bind",
+            filter = "kbm",
+            label = "Run (Toggle)",
+            command = "runon",
+            desc = "Toggle run mode on or off without holding the key."
+        },
+        {
+            type = "bind",
+            filter = "kbm",
+            label = "Creep (Hold)",
+            command = "+creepon",
+            desc = "Hold to creep quietly (same command as the native Walk modifier bind)."
+        },
+        {
+            type = "bind",
+            filter = "kbm",
+            label = "Creep (Toggle)",
+            command = "creepon",
+            desc = "Toggle creep mode on or off without holding the key."
+        },
+        {
+            type = "bind",
+            filter = "kbm",
+            label = "Creep Forward",
+            command = "+walkslow",
+            desc = "Move forward directly at creep speed without holding a modifier."
+        },
+        {
+            type = "bind",
+            filter = "kbm",
+            label = "Creep Backwards",
+            command = "+backslow",
+            desc = "Move backwards directly at creep speed without holding a modifier."
         },
 
         { type = "header", label = "Utility Keybinds (user.bnd)" },
