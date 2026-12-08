@@ -199,6 +199,14 @@ registration file at `local/luamod/mcm_<your_mod>.lua`.
 
 ## Changelog
 
+### v1.4.1
+- Restyled MCM to match the native Options and Mods menus: pure black interior
+  panels inside a dark cast-iron bezel, green/yellow outlined sidebar tabs,
+  outline-only setting and keybind rows with no hover fill, checkbox-only
+  toggles without redundant `ON`/`OFF` text, green-bordered stepper and search
+  boxes, warm parchment section headers and action bar labels, and native
+  Options text sizing.
+
 ### v1.4.0
 - Added the **Advanced: Show Config & Bind Details** toggle (`mcm_show_cfg_details`, off by default, persisted in `kexengine.cfg`) under **Engine Tweaks** → **Startup & Campaigns**. When enabled, section headers show `(cam_user.cfg)` / `(user.bnd)` filenames and the footer displays the live config or keybind line being modified (for example `cam_user.cfg: qs_min_hp_pct 20 (default 50)` or `user.bnd: bind Alt+S "eval qs_hook %squick_save"`).
 - Flattened sidebar items, setting rows, and keybind rows in `local/menu/rcss/mcm.rcss` to divider-separated list rows with hover/focus/active highlights instead of nested rounded cards.
