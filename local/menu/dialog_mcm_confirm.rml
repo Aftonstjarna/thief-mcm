@@ -1,0 +1,14 @@
+<rml>
+
+    <head>
+        <link type="text/template" href="tpl_dialog.rml" />
+    </head>
+    <body template="dialog" class="message orange" onshow="mcm.on_confirm_show(document)">
+        <dialog_title id="mcm_confirm_title">Are You Sure?</dialog_title>
+        <dialog_message><span id="mcm_confirm_message"></span></dialog_message>
+        <dialog_links>
+            <dialog_link id="mcm_confirm_ok" onclick="mcm.confirm_accept()">Confirm</dialog_link>
+            <dialog_link id="mcm_confirm_cancel" kex-goback onclick="mcm.confirm_cancel()" autofocus>$cancel</dialog_link>
+        </dialog_links>
+    </body>
+</rml>

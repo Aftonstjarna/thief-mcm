@@ -53,6 +53,7 @@ the matching `.kpf` mod is installed and enabled in **Extras** → **Mods**:
 ## Included Files
 
 - `mods/thief-mcm.kpf`
+- `local/menu/dialog_mcm_confirm.rml`
 - `local/menu/main.rml`
 - `local/menu/mcm.rml`
 - `local/menu/main_extras.rml`
@@ -111,6 +112,7 @@ Thief The Dark Project Remastered/
 │       │   └── mcm_store.lua
 │       ├── rcss/
 │       │   └── mcm.rcss
+│       ├── dialog_mcm_confirm.rml
 │       ├── main.rml
 │       ├── main_extras.rml
 │       └── mcm.rml
@@ -183,6 +185,8 @@ Supported item types:
 - `choice` (`var`, `label`, `default_idx`, `options = { { value_or_nil, "Label" }, ... }`, `desc`)
 - `bind` (`filter = "kbm" | "gamepad"`, `label`, `command`, `desc`)
 
+Toggle, integer, enum, and choice items also accept an optional `confirm` table (`title`, `message`, `confirm_label`, `cancel_label`, `when = "enable" | "nonzero" | "always"`) to display a confirmation prompt before applying a change.
+
 Trailing `(cam_user.cfg)`, `(user.bnd)`, or `(.ini)` suffixes on section headers are hidden by default and displayed when **Advanced: Show Config & Bind Details** is turned on.
 
 If your mod is disabled later in **Extras** → **Mods**, MCM hides its page
@@ -204,6 +208,8 @@ registration file at `local/luamod/mcm_<your_mod>.lua`.
 ## Changelog
 
 ### v1.5.0-beta.1
+- Added optional confirmation dialog support (`dialog_mcm_confirm.rml`) so mod
+  items can prompt the user before enabling or changing a setting.
 - Added a **Movement Keybinds (`user.bnd`)** section under **Engine Tweaks**
   exposing `+walk`, `+back`, `+moveleft`, `+moveright`, `+runon` / `runon`
   (hold/toggle), `+creepon` / `creepon` (hold/toggle), and `+walkslow` /

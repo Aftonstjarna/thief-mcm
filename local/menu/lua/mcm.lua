@@ -26,6 +26,7 @@ mcm = {
     capture_attached = false,
     dirty = false,
     syncing = false,
+    pending_confirm = nil,
     PROBE_SLOTS = {
         "bob_factor",
         "fov",
@@ -819,6 +820,88 @@ function mcm.show_desc(ele)
     end
 end
 
+function mcm.should_confirm(item, cur_val, next_val)
+    if type(item) ~= "table" or type(item.confirm) ~= "table" then
+        return false
+    end
+    local when = item.confirm.when or "nonzero"
+    if when == "always" then
+        return next_val ~= cur_val
+    elseif when == "enable" then
+        return (cur_val == nil or cur_val == 0) and (next_val ~= nil and next_val ~= 0)
+    end
+    return (next_val ~= nil and next_val ~= 0) and next_val ~= cur_val
+end
+
+function mcm.open_confirm(doc, row, item, var_entry, next_val, mode)
+    mcm.pending_confirm = {
+        doc = doc,
+        row = row,
+        item = item,
+        var_entry = var_entry,
+        next_val = next_val,
+        mode = mode
+    }
+    thief.meta_snd_play("select")
+    kex.open_dialog("dialog_mcm_confirm.rml")
+end
+
+function mcm.on_confirm_show(dialog_doc)
+    local p = mcm.pending_confirm
+    if p == nil or p.item == nil or type(p.item.confirm) ~= "table" then
+        kex.close_dialog()
+        return
+    end
+    local cfg = p.item.confirm
+    local title_ele = dialog_doc:GetElementById("mcm_confirm_title")
+    if title_ele ~= nil then
+        title_ele.inner_rml = mcm.escape_xml(cfg.title or "Are You Sure?")
+    end
+    local msg_ele = dialog_doc:GetElementById("mcm_confirm_message")
+    if msg_ele ~= nil then
+        msg_ele.inner_rml = mcm.escape_xml(cfg.message or "")
+    end
+    local ok_ele = dialog_doc:GetElementById("mcm_confirm_ok")
+    if ok_ele ~= nil and type(cfg.confirm_label) == "string" and cfg.confirm_label ~= "" then
+        ok_ele.inner_rml = mcm.escape_xml(cfg.confirm_label)
+    end
+    local cancel_ele = dialog_doc:GetElementById("mcm_confirm_cancel")
+    if cancel_ele ~= nil and type(cfg.cancel_label) == "string" and cfg.cancel_label ~= "" then
+        cancel_ele.inner_rml = mcm.escape_xml(cfg.cancel_label)
+    end
+end
+
+function mcm.confirm_accept()
+    local p = mcm.pending_confirm
+    mcm.pending_confirm = nil
+    kex.close_dialog()
+    if p == nil then
+        return
+    end
+    thief.meta_snd_play("select")
+    if p.mode == "choice" then
+        mcm.set_choice(p.doc, p.var_entry, p.next_val)
+    else
+        mcm.set_var(p.doc, p.var_entry, p.next_val)
+    end
+    if p.row ~= nil then
+        mcm.show_desc(p.row)
+        if p.row.Focus ~= nil then
+            p.row:Focus()
+        end
+    end
+end
+
+function mcm.confirm_cancel()
+    local p = mcm.pending_confirm
+    mcm.pending_confirm = nil
+    kex.close_dialog()
+    thief.meta_snd_play("tick")
+    if p ~= nil and p.row ~= nil and p.row.Focus ~= nil then
+        p.row:Focus()
+    end
+end
+
 function mcm.toggle_bool(ele)
     local _, item = mcm.get_item_from_element(ele)
     if not item or not item.var then
@@ -835,6 +918,11 @@ function mcm.toggle_bool(ele)
         cur = var_entry.default or 0
     end
     local next_val = (cur ~= 0) and 0 or 1
+
+    if mcm.should_confirm(item, cur, next_val) then
+        mcm.open_confirm(ele.owner_document, ele, item, var_entry, next_val, "var")
+        return
+    end
 
     thief.meta_snd_play("select")
     mcm.set_var(ele.owner_document, var_entry, next_val)
@@ -860,6 +948,14 @@ function mcm.step_row(row, dir)
             next_idx = (dir > 0) and (item.default_idx or 1) or #opts
         else
             next_idx = ((cur - 1 + dir) % #opts) + 1
+        end
+        if item.type == "choice" then
+            local cur_opt_val = (cur and opts[cur]) and opts[cur][1] or nil
+            local next_opt_val = opts[next_idx] and opts[next_idx][1] or nil
+            if mcm.should_confirm(item, cur_opt_val, next_opt_val) then
+                mcm.open_confirm(row.owner_document, row, item, var_entry, next_idx, "choice")
+                return
+            end
         end
         thief.meta_snd_play("select")
         if item.type == "default_fm" then
@@ -906,6 +1002,10 @@ function mcm.step_row(row, dir)
     end
 
     if next_val ~= cur then
+        if mcm.should_confirm(item, cur, next_val) then
+            mcm.open_confirm(row.owner_document, row, item, var_entry, next_val, "var")
+            return
+        end
         thief.meta_snd_play("select")
         mcm.set_var(row.owner_document, var_entry, next_val)
     else
