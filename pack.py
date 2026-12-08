@@ -7,8 +7,8 @@ import shutil
 import zipfile
 from pathlib import Path
 
-MOD_NAME = 'thief-mcm'
-README_NAME = 'thief-mcm-README.md'
+MOD_NAME = 'ae-mcm'
+README_NAME = 'ae-mcm-README.md'
 NON_EXTERNAL_DIRS = {"src", "dist", "build", "scripts", "tests", "docs", "__pycache__"}
 
 
