@@ -65,15 +65,15 @@ the matching `.kpf` mod is installed and enabled in **Extras** → **Mods**:
 
 1. Open your *Thief: The Dark Project Remastered* install folder (`$GAME_DIR`)
    (In Steam: right-click the game → **Manage** → **Browse local files**).
-2. Copy `thief-mcm.kpf` into `$GAME_DIR/mods/`.
-3. Extract or copy the `local/` folder from `thief-mcm-local.zip` into
-   `$GAME_DIR/` so the files sit under `$GAME_DIR/local/menu/`.
-4. **Add the `-local` launch option in Steam** (required so the game loads the
+2. Extract `thief-mcm-<version>.zip` directly into `$GAME_DIR/` so
+   `mods/thief-mcm.kpf` goes into `$GAME_DIR/mods/` and `local/menu/...`
+   goes into `$GAME_DIR/local/menu/`.
+3. **Add the `-local` launch option in Steam** (required so the game loads the
    menu files in `local/`):
    - In Steam, right-click **Thief: The Dark Project Remastered** → **Properties**
      → **General** → **Launch Options** and add `-local`.
    - *(If launching outside Steam, pass `-local` to `Thief1Remastered.exe`.)*
-5. Launch the game, open **Extras** → **Mods**, enable **Mod Configuration
+4. Launch the game, open **Extras** → **Mods**, enable **Mod Configuration
    Menu (MCM)**, and click **Apply** *(required for the bundled Toggle HUD
    hotkey; optional if you only use the config menu)*.
 
