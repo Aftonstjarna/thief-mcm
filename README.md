@@ -29,8 +29,8 @@ install individually.
   with **Hide Crosshair with HUD** option, subtitle font/sizing,
   texture/lightmap filtering & mipmaps, classic model detail, fog/weather/sky/bloom
   tweaks, `slowframe` min frame time, physics rate, jump speed boost, enhanced
-  mantling, rope lengths, corpse physics, AI body tracing, Thief 2-style
-  movement keybinds (walk, run hold/toggle, creep hold/toggle), console edit
+  mantling, rope lengths, corpse physics, AI body tracing, creep keybinds
+  (hold/toggle, forward/backwards), console edit
   keybind, and a built-in warning banner when `mod_path` nears the engine's
   255-character limit or contains truncated mod entries.
 
@@ -216,10 +216,8 @@ registration file at `local/luamod/mcm_<your_mod>.lua`.
 - Added optional confirmation dialog support (`dialog_mcm_confirm.rml`) so mod
   items can prompt the user before enabling or changing a setting.
 - Added a **Movement Keybinds (`user.bnd`)** section under **Engine Tweaks**
-  exposing `+walk`, `+back`, `+moveleft`, `+moveright`, `+runon` / `runon`
-  (hold/toggle), `+creepon` / `creepon` (hold/toggle), and `+walkslow` /
-  `+backslow` so Thief 2-style walk-by-default and Shift-to-run controls can be
-  bound in-game.
+  exposing `+creepon` / `creepon` (hold/toggle) and `+walkslow` /
+  `+backslow` (**Creep Forward** / **Creep Backwards**).
 - Packaged combined versioned release archive (`ae-mcm-<version>.zip`) with
   `mods/ae-mcm.kpf` and `local/menu/...` at the archive root for
   single-extract installation.

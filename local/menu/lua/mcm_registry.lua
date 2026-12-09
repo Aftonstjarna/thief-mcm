@@ -678,48 +678,6 @@ mcm_registry.register({
         {
             type = "bind",
             filter = "kbm",
-            label = "Walk Forward",
-            command = "+walk",
-            desc = "Move forward at normal walking speed (bind W here with Run Hold on Shift for Thief 2-style controls)."
-        },
-        {
-            type = "bind",
-            filter = "kbm",
-            label = "Walk Backwards",
-            command = "+back",
-            desc = "Move backwards at walking speed instead of run speed."
-        },
-        {
-            type = "bind",
-            filter = "kbm",
-            label = "Walk Sidestep Left",
-            command = "+moveleft",
-            desc = "Sidestep left at walking speed instead of run speed."
-        },
-        {
-            type = "bind",
-            filter = "kbm",
-            label = "Walk Sidestep Right",
-            command = "+moveright",
-            desc = "Sidestep right at walking speed instead of run speed."
-        },
-        {
-            type = "bind",
-            filter = "kbm",
-            label = "Run (Hold)",
-            command = "+runon",
-            desc = "Hold to run while walking by default (pair with Walk Forward on W for Thief 2-style Shift-to-run)."
-        },
-        {
-            type = "bind",
-            filter = "kbm",
-            label = "Run (Toggle)",
-            command = "runon",
-            desc = "Toggle run mode on or off without holding the key."
-        },
-        {
-            type = "bind",
-            filter = "kbm",
             label = "Creep (Hold)",
             command = "+creepon",
             desc = "Hold to creep quietly (same command as the native Walk modifier bind)."
