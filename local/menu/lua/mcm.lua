@@ -13,8 +13,18 @@ mcm = {
         ["t1fixed"] = true,
         ["thiefee"] = true,
         ["t1rsfx"] = true,
-        ["thief-mcm"] = true
+        ["thief-mcm"] = true,
+        ["ae-mcm"] = true
     },
+    MOD_PATH_LIMIT = 255,
+    MOD_PATH_WARN_CHARS = 215,
+    MOD_PATH_CRIT_CHARS = 240,
+    STOCK_HIDDEN_MODS = {
+        { slug = "t1rsfx", key = "t1rsfx", flag = "t1rsfx_enabled", raw = "kpf:/mods/t1rsfx" },
+        { slug = "thiefee", key = "thiefee", flag = "thiefee_enabled", raw = "kpf:/mods/thiefee" },
+        { slug = "t1fixed", key = "t1fixed", flag = nil, raw = "kpf:/mods/t1fixed" }
+    },
+    mod_path_status = nil,
     vars = {},
     var_index = {},
     values = {},
@@ -64,38 +74,302 @@ function mcm.normalize_mod_slug(raw_name)
     return s, disabled_prefix, is_kpf
 end
 
+local function format_mod_name_list(items, fmt_fn)
+    local parts = {}
+    local limit = math.min(#items, 2)
+    for i = 1, limit do
+        table.insert(parts, fmt_fn(items[i]))
+    end
+    local out = table.concat(parts, ", ")
+    if #items > 2 then
+        out = out .. string.format(" (+%d more)", #items - 2)
+    end
+    return out
+end
+
+function mcm.is_truncated_mod_fragment(raw, display)
+    if type(raw) ~= "string" or raw == "" then
+        return true
+    end
+    local s = (string.sub(raw, 1, 1) == "*") and string.sub(raw, 2) or raw
+    if s == "" then
+        return true
+    end
+    local lower = string.lower(s)
+    if #lower <= 10 and string.sub("kpf:/mods/", 1, #lower) == lower then
+        return true
+    end
+    if string.sub(lower, 1, 4) == "kpf:" and string.sub(lower, 1, 10) ~= "kpf:/mods/" then
+        return true
+    end
+    if #lower <= 9 and string.sub("workshop:", 1, #lower) == lower then
+        return true
+    end
+    if string.sub(lower, 1, 9) == "workshop:" and not string.match(lower, "^workshop:%d+$") then
+        return true
+    end
+    if lower == "./mods/" or display == "" then
+        return true
+    end
+    return false
+end
+
+function mcm.analyze_mod_path(installed_raw, available_raw, stock_state)
+    stock_state = stock_state or {}
+    installed_raw = installed_raw or {}
+    available_raw = available_raw or {}
+
+    local present_stock = {}
+    for _, entry in ipairs(installed_raw) do
+        local raw = type(entry) == "table" and entry.raw or ""
+        local slug = mcm.normalize_mod_slug(raw)
+        if slug ~= nil then
+            present_stock[string.lower(slug)] = true
+        end
+    end
+
+    local entry_lens = {}
+    for _, stock in ipairs(mcm.STOCK_HIDDEN_MODS) do
+        if not present_stock[stock.slug] then
+            local enabled = (stock.flag == nil) or (stock_state[stock.flag] ~= false)
+            table.insert(entry_lens, #stock.raw + (enabled and 0 or 1))
+        end
+    end
+
+    local disabled_count = 0
+    for _, entry in ipairs(installed_raw) do
+        local raw = type(entry) == "table" and entry.raw or ""
+        if raw ~= "" then
+            local has_star = (string.sub(raw, 1, 1) == "*")
+            local is_disabled = (entry.enabled == false) or has_star
+            if is_disabled then
+                disabled_count = disabled_count + 1
+            end
+            table.insert(entry_lens, #raw + ((is_disabled and not has_star) and 1 or 0))
+        end
+    end
+
+    local used_chars = (#entry_lens > 1) and (#entry_lens - 1) or 0
+    for _, len in ipairs(entry_lens) do
+        used_chars = used_chars + len
+    end
+    local remaining_chars = math.max(0, mcm.MOD_PATH_LIMIT - used_chars)
+
+    local avail_list = {}
+    for _, a in ipairs(available_raw) do
+        local araw = type(a) == "table" and (a.raw or a.name) or ""
+        if araw ~= "" then
+            local astripped = (string.sub(araw, 1, 1) == "*") and string.sub(araw, 2) or araw
+            local alower = string.lower(astripped)
+            if alower ~= "" then
+                local aslug = mcm.normalize_mod_slug(astripped)
+                table.insert(avail_list, {
+                    raw = araw,
+                    lower = alower,
+                    slug = aslug,
+                    display = a.display
+                })
+            end
+        end
+    end
+
+    local function find_prefix_match(stripped_lower)
+        if #stripped_lower < 4 then
+            return nil
+        end
+        for _, avail in ipairs(avail_list) do
+            if #stripped_lower < #avail.lower and string.sub(avail.lower, 1, #stripped_lower) == stripped_lower then
+                return avail.slug or avail.display or avail.raw
+            end
+        end
+        return nil
+    end
+
+    local truncated = {}
+    local missing_modinfo = {}
+    local total_entries = #installed_raw
+    for idx, entry in ipairs(installed_raw) do
+        local raw = type(entry) == "table" and entry.raw or ""
+        if raw ~= "" then
+            local stripped = (string.sub(raw, 1, 1) == "*") and string.sub(raw, 2) or raw
+            local stripped_lower = string.lower(stripped)
+            local is_malformed = mcm.is_truncated_mod_fragment(raw, entry.display)
+            local missing_info = (entry.has_modinfo == false)
+            local prefix_match = (is_malformed or missing_info) and find_prefix_match(stripped_lower) or nil
+            local is_tail_cutoff = missing_info and (idx == total_entries) and (used_chars >= mcm.MOD_PATH_CRIT_CHARS)
+
+            if is_malformed or prefix_match ~= nil or is_tail_cutoff then
+                table.insert(truncated, {
+                    raw = raw,
+                    likely = prefix_match
+                })
+            elseif missing_info then
+                table.insert(missing_modinfo, {
+                    raw = raw
+                })
+            end
+        end
+    end
+
+    local severity = "ok"
+    local title = ""
+    local detail = ""
+
+    if #truncated > 0 then
+        severity = "error"
+        title = string.format("MOD_PATH TRUNCATED (%d/%d chars)", used_chars, mcm.MOD_PATH_LIMIT)
+        local names = format_mod_name_list(truncated, function(it)
+            if it.likely ~= nil then
+                return it.raw .. " (cut off from " .. it.likely .. ")"
+            end
+            return it.raw
+        end)
+        detail = "Truncated entry: " .. names .. ". Shorten .kpf filenames, remove unused/disabled mods in Extras -> Mods, and clean broken entries from mod_path in cam_mod.ini & cam_user.cfg."
+    elseif used_chars >= mcm.MOD_PATH_LIMIT then
+        severity = "error"
+        title = string.format("MOD_PATH LIMIT REACHED (%d/%d chars)", used_chars, mcm.MOD_PATH_LIMIT)
+        if disabled_count > 0 then
+            detail = string.format("Adding or disabling another mod will truncate mod names. Shorten .kpf filenames or remove some of the %d disabled mods in Extras -> Mods.", disabled_count)
+        else
+            detail = "Adding or disabling another mod will truncate mod names. Shorten .kpf filenames or remove unused mods in Extras -> Mods."
+        end
+    elseif used_chars >= mcm.MOD_PATH_CRIT_CHARS then
+        severity = "error"
+        title = string.format("MOD_PATH ALMOST FULL (%d/%d chars, %d left)", used_chars, mcm.MOD_PATH_LIMIT, remaining_chars)
+        detail = "Enabling or disabling another mod will likely truncate mod_path. Shorten .kpf filenames or remove unused/disabled mods in Extras -> Mods."
+    elseif used_chars >= mcm.MOD_PATH_WARN_CHARS then
+        severity = "warn"
+        title = string.format("MOD_PATH NEARING LIMIT (%d/%d chars, %d left)", used_chars, mcm.MOD_PATH_LIMIT, remaining_chars)
+        detail = "Shorten .kpf filenames or remove disabled/unused mods in Extras -> Mods to stay under 255 chars."
+    elseif #missing_modinfo > 0 then
+        severity = "warn"
+        title = string.format("UNRESOLVED MOD ENTRY (%d/%d chars)", used_chars, mcm.MOD_PATH_LIMIT)
+        local names = format_mod_name_list(missing_modinfo, function(it)
+            return it.raw
+        end)
+        detail = "Missing modinfo.json / possibly truncated: " .. names .. ". Check mods/ or clean mod_path in cam_mod.ini & cam_user.cfg."
+    end
+
+    return {
+        severity = severity,
+        used_chars = used_chars,
+        limit = mcm.MOD_PATH_LIMIT,
+        remaining_chars = remaining_chars,
+        disabled_count = disabled_count,
+        truncated = truncated,
+        missing_modinfo = missing_modinfo,
+        title = title,
+        detail = detail
+    }
+end
+
+function mcm.update_mod_path_banner(doc)
+    if doc == nil then
+        return
+    end
+    local banner = doc:GetElementById("mcm_modpath_banner")
+    if banner == nil then
+        return
+    end
+    local title_ele = doc:GetElementById("mcm_modpath_title")
+    local detail_ele = doc:GetElementById("mcm_modpath_detail")
+    local st = mcm.mod_path_status
+    if st == nil or st.severity == nil or st.severity == "ok" then
+        banner:SetClass("mcm_hidden", true)
+        banner:SetClass("severity_warn", false)
+        banner:SetClass("severity_error", false)
+        if title_ele ~= nil then
+            title_ele.inner_rml = ""
+        end
+        if detail_ele ~= nil then
+            detail_ele.inner_rml = ""
+        end
+        return
+    end
+    banner:SetClass("mcm_hidden", false)
+    banner:SetClass("severity_warn", st.severity == "warn")
+    banner:SetClass("severity_error", st.severity == "error")
+    if title_ele ~= nil then
+        title_ele.inner_rml = mcm.escape_xml(st.title)
+    end
+    if detail_ele ~= nil then
+        detail_ele.inner_rml = mcm.escape_xml(st.detail)
+    end
+end
+
 function mcm.probe_installed_mods(doc)
     if doc == nil
         or not (shock2 and shock2.mods_enable)
         or not (rmlui and rmlui.contexts and rmlui.contexts.main) then
-        return nil, {}
+        return nil, {}, nil
     end
     pcall(shock2.mods_enable, "")
 
     local probe_host = doc:GetElementById("mcm_probe_host")
     if probe_host == nil then
-        return nil, {}
+        return nil, {}, nil
     end
 
     local enabled_map = {}
     local enabled_list = {}
+    local installed_raw = {}
+    local available_raw = {}
+    local stock_state = {
+        thiefee_enabled = true,
+        t1rsfx_enabled = true
+    }
+
     local ok = pcall(function()
-        probe_host.inner_rml = '<div data-model="shock2_mods"><span class="mcm_mod_probe" data-for="installed_mods" data-attr-modname="it.name" data-class-enabled="it.enabled"></span></div>'
+        probe_host.inner_rml = '<div data-model="shock2_mods">'
+            .. '<span class="mcm_mod_probe" data-for="installed_mods" data-attr-modname="it.name" data-attr-display="it.displayName" data-class-enabled="it.enabled"></span>'
+            .. '<span class="mcm_avail_probe" data-for="available_mods" data-attr-modname="it.name" data-attr-display="it.displayName"></span>'
+            .. '</div>'
+            .. '<div data-model="thief_options">'
+            .. '<span class="mcm_hd_probe" data-attr-thiefee="thiefee" data-attr-t1rsfx="t1rsfx"></span>'
+            .. '</div>'
         rmlui.contexts.main:Update()
         local spans = probe_host:GetElementsByTagName("span")
         for _, ele in ipairs(spans or {}) do
-            local raw = ele.attributes and ele.attributes.modname
-            local is_enabled = ele.IsClassSet ~= nil and ele:IsClassSet("enabled")
-            local slug, disabled_prefix, is_kpf = mcm.normalize_mod_slug(raw)
-            if slug ~= nil and is_enabled and not disabled_prefix then
-                local key = string.lower(slug)
-                if not enabled_map[key] then
-                    enabled_map[key] = true
-                    table.insert(enabled_list, {
-                        slug = slug,
-                        key = key,
-                        is_kpf = is_kpf
+            local attrs = ele.attributes or {}
+            if ele.IsClassSet ~= nil and ele:IsClassSet("mcm_hd_probe") then
+                if attrs.thiefee ~= nil then
+                    local tv = string.lower(tostring(attrs.thiefee))
+                    stock_state.thiefee_enabled = not (tv == "0" or tv == "false")
+                end
+                if attrs.t1rsfx ~= nil then
+                    local rv = string.lower(tostring(attrs.t1rsfx))
+                    stock_state.t1rsfx_enabled = not (rv == "0" or rv == "false")
+                end
+            elseif ele.IsClassSet ~= nil and ele:IsClassSet("mcm_avail_probe") then
+                local raw = attrs.modname
+                if type(raw) == "string" and raw ~= "" then
+                    table.insert(available_raw, {
+                        raw = raw,
+                        display = attrs.display
                     })
+                end
+            else
+                local raw = attrs.modname
+                if type(raw) == "string" and raw ~= "" then
+                    local is_enabled = (ele.IsClassSet ~= nil and ele:IsClassSet("enabled") == true)
+                    local slug, disabled_prefix, is_kpf = mcm.normalize_mod_slug(raw)
+                    table.insert(installed_raw, {
+                        raw = raw,
+                        display = attrs.display,
+                        enabled = is_enabled and not disabled_prefix,
+                        has_modinfo = nil
+                    })
+                    if slug ~= nil and is_enabled and not disabled_prefix then
+                        local key = string.lower(slug)
+                        if not enabled_map[key] then
+                            enabled_map[key] = true
+                            table.insert(enabled_list, {
+                                slug = slug,
+                                key = key,
+                                is_kpf = is_kpf
+                            })
+                        end
+                    end
                 end
             end
         end
@@ -103,9 +377,30 @@ function mcm.probe_installed_mods(doc)
 
     probe_host.inner_rml = ""
     if not ok then
-        return nil, {}
+        return nil, {}, nil
     end
-    return enabled_map, enabled_list
+
+    if shock2 and type(shock2.mods_select) == "function" and #installed_raw > 0 then
+        local prev_sel = ""
+        if type(shock2.mods_get_selected) == "function" then
+            local ok_prev, sel = pcall(shock2.mods_get_selected)
+            if ok_prev and type(sel) == "string" then
+                prev_sel = sel
+            end
+        end
+        for _, entry in ipairs(installed_raw) do
+            local ok_sel, has_info = pcall(shock2.mods_select, entry.raw)
+            if ok_sel and type(has_info) == "boolean" then
+                entry.has_modinfo = has_info
+            end
+        end
+        if prev_sel ~= "" then
+            pcall(shock2.mods_select, prev_sel)
+        end
+    end
+
+    local status = mcm.analyze_mod_path(installed_raw, available_raw, stock_state)
+    return enabled_map, enabled_list, status
 end
 
 function mcm.load_dynamic_addons(enabled_list)
@@ -1691,8 +1986,10 @@ function mcm.discover_and_refresh(doc)
     local prev_mod = mcm.visible_mods[mcm.active_mod_idx]
     local prev_id = prev_mod and prev_mod.id or nil
 
-    local enabled_map, enabled_list = mcm.probe_installed_mods(doc)
+    local enabled_map, enabled_list, mod_path_status = mcm.probe_installed_mods(doc)
     mcm.enabled_mods = enabled_map
+    mcm.mod_path_status = mod_path_status
+    mcm.update_mod_path_banner(doc)
     mcm.load_dynamic_addons(enabled_list)
     local fm_sig = mcm.refresh_default_fm_options(doc)
     local sig = mcm.rebuild_visible_mods(enabled_map) .. "##" .. (fm_sig or "")

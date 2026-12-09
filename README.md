@@ -30,8 +30,9 @@ install individually.
   texture/lightmap filtering & mipmaps, classic model detail, fog/weather/sky/bloom
   tweaks, `slowframe` min frame time, physics rate, jump speed boost, enhanced
   mantling, rope lengths, corpse physics, AI body tracing, Thief 2-style
-  movement keybinds (walk, run hold/toggle, creep hold/toggle), and console edit
-  keybind.
+  movement keybinds (walk, run hold/toggle, creep hold/toggle), console edit
+  keybind, and a built-in warning banner when `mod_path` nears the engine's
+  255-character limit or contains truncated mod entries.
 
 ### Pre-configured External Mods (Installed Separately)
 
@@ -208,6 +209,10 @@ registration file at `local/luamod/mcm_<your_mod>.lua`.
 ## Changelog
 
 ### v1.5.0-beta.1
+- Added a warning banner inside MCM when `mod_path` nears or reaches
+  `Thief1Remastered.exe`'s 255-character `BuildModsList` limit (`215+` / `240+`
+  chars) or already contains truncated/unresolved mod entries, naming any
+  cut-off fragment matched against available mods and advising how to clean it up.
 - Added optional confirmation dialog support (`dialog_mcm_confirm.rml`) so mod
   items can prompt the user before enabling or changing a setting.
 - Added a **Movement Keybinds (`user.bnd`)** section under **Engine Tweaks**
