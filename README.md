@@ -212,7 +212,10 @@ registration file at `local/luamod/mcm_<your_mod>.lua`.
 - Added a warning banner inside MCM when `mod_path` nears or reaches
   `Thief1Remastered.exe`'s 255-character `BuildModsList` limit (`215+` / `240+`
   chars) or already contains truncated/unresolved mod entries, naming any
-  cut-off fragment matched against available mods and advising how to clean it up.
+  cut-off fragment matched against available mods and advising how to clean it
+  up, plus an optional **Always Show Mod Path Limit Banner** toggle
+  (`mcm_show_modpath_status`) under **Engine Tweaks** → **Startup & Campaigns**
+  to keep the character counter visible when healthy.
 - Added optional confirmation dialog support (`dialog_mcm_confirm.rml`) so mod
   items can prompt the user before enabling or changing a setting.
 - Added a **Movement Keybinds (`user.bnd`)** section under **Engine Tweaks**

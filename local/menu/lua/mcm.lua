@@ -248,6 +248,13 @@ function mcm.analyze_mod_path(installed_raw, available_raw, stock_state)
             return it.raw
         end)
         detail = "Missing modinfo.json / possibly truncated: " .. names .. ". Check mods/ or clean mod_path in cam_mod.ini & cam_user.cfg."
+    else
+        title = string.format("MOD_PATH STATUS (%d/%d chars, %d left)", used_chars, mcm.MOD_PATH_LIMIT, remaining_chars)
+        if disabled_count > 0 then
+            detail = string.format("Within 255-char BuildModsList limit (%d disabled mod(s) still count toward mod_path). No truncated names detected.", disabled_count)
+        else
+            detail = "Within 255-char BuildModsList limit. No truncated mod names detected."
+        end
     end
 
     return {
@@ -263,6 +270,13 @@ function mcm.analyze_mod_path(installed_raw, available_raw, stock_state)
     }
 end
 
+function mcm.is_modpath_always_shown()
+    if mcm_store and mcm_store.get_show_modpath_status then
+        return mcm_store.get_show_modpath_status() == true
+    end
+    return false
+end
+
 function mcm.update_mod_path_banner(doc)
     if doc == nil then
         return
@@ -274,8 +288,14 @@ function mcm.update_mod_path_banner(doc)
     local title_ele = doc:GetElementById("mcm_modpath_title")
     local detail_ele = doc:GetElementById("mcm_modpath_detail")
     local st = mcm.mod_path_status
-    if st == nil or st.severity == nil or st.severity == "ok" then
+    local should_show = (st ~= nil) and (
+        st.severity == "warn"
+        or st.severity == "error"
+        or (st.severity == "ok" and mcm.is_modpath_always_shown())
+    )
+    if not should_show then
         banner:SetClass("mcm_hidden", true)
+        banner:SetClass("severity_ok", false)
         banner:SetClass("severity_warn", false)
         banner:SetClass("severity_error", false)
         if title_ele ~= nil then
@@ -287,6 +307,7 @@ function mcm.update_mod_path_banner(doc)
         return
     end
     banner:SetClass("mcm_hidden", false)
+    banner:SetClass("severity_ok", st.severity == "ok")
     banner:SetClass("severity_warn", st.severity == "warn")
     banner:SetClass("severity_error", st.severity == "error")
     if title_ele ~= nil then
@@ -541,6 +562,8 @@ function mcm.build_var_table()
                         }
                         if item.var == "mcm_show_cfg_details" then
                             mcm.values[idx] = mcm.is_advanced_enabled() and 1 or 0
+                        elseif item.var == "mcm_show_modpath_status" then
+                            mcm.values[idx] = mcm.is_modpath_always_shown() and 1 or 0
                         elseif item.type == "default_fm" then
                             mcm.values[idx] = mcm.resolve_default_fm_idx(item.options)
                         elseif item.type == "choice" then
@@ -623,6 +646,8 @@ function mcm.sync_vars(doc, indices)
         if entry ~= nil then
             if entry.var == "mcm_show_cfg_details" then
                 mcm.values[var_idx] = mcm.is_advanced_enabled() and 1 or 0
+            elseif entry.var == "mcm_show_modpath_status" then
+                mcm.values[var_idx] = mcm.is_modpath_always_shown() and 1 or 0
             elseif entry.type == "default_fm" then
                 mcm.values[var_idx] = mcm.resolve_default_fm_idx(entry.options)
             else
@@ -642,7 +667,7 @@ function mcm.sync_vars(doc, indices)
     if probe_host == nil then
         for _, var_idx in ipairs(indices) do
             local entry = mcm.vars[var_idx]
-            if entry ~= nil and (entry.type == "default_fm" or entry.var == "mcm_show_cfg_details") then
+            if entry ~= nil and (entry.type == "default_fm" or entry.var == "mcm_show_cfg_details" or entry.var == "mcm_show_modpath_status") then
                 mcm.update_var_ui(doc, var_idx)
             end
         end
@@ -850,11 +875,15 @@ function mcm.refresh_advanced_ui(doc)
 end
 
 function mcm.set_var(doc, var_entry, new_val)
-    if var_entry.var == "mcm_show_cfg_details" then
+    if var_entry.var == "mcm_show_cfg_details" or var_entry.var == "mcm_show_modpath_status" then
         local ok, err = true, nil
         local enabled = (new_val ~= 0)
-        if mcm_store and mcm_store.set_show_cfg_details then
-            ok, err = mcm_store.set_show_cfg_details(enabled)
+        if var_entry.var == "mcm_show_cfg_details" then
+            if mcm_store and mcm_store.set_show_cfg_details then
+                ok, err = mcm_store.set_show_cfg_details(enabled)
+            end
+        elseif mcm_store and mcm_store.set_show_modpath_status then
+            ok, err = mcm_store.set_show_modpath_status(enabled)
         end
         local var_idx = mcm.var_index[var_entry.var]
         if var_idx then
@@ -862,7 +891,11 @@ function mcm.set_var(doc, var_entry, new_val)
             mcm.update_var_ui(doc, var_idx)
         end
         mcm.dirty = true
-        mcm.refresh_advanced_ui(doc)
+        if var_entry.var == "mcm_show_cfg_details" then
+            mcm.refresh_advanced_ui(doc)
+        else
+            mcm.update_mod_path_banner(doc)
+        end
         if ok == false then
             mcm.set_status(doc, err or "Active now, but save limit reached")
         else
@@ -1874,6 +1907,10 @@ function mcm.reset_active_mod(doc)
                 if mcm_store and mcm_store.set_show_cfg_details then
                     mcm_store.set_show_cfg_details(false)
                 end
+            elseif entry.var == "mcm_show_modpath_status" then
+                if mcm_store and mcm_store.set_show_modpath_status then
+                    mcm_store.set_show_modpath_status(false)
+                end
             elseif entry.type == "flag" then
                 if (item.default or 0) ~= 0 then
                     kex.execute("set " .. entry.var .. " 1")
@@ -1904,6 +1941,7 @@ function mcm.reset_active_mod(doc)
     mcm.dirty = true
     mcm.sync_vars(doc, mod_indices)
     mcm.refresh_advanced_ui(doc)
+    mcm.update_mod_path_banner(doc)
     local focused = (rmlui and rmlui.contexts and rmlui.contexts.main) and rmlui.contexts.main.focus_element or nil
     if focused ~= nil then
         mcm.show_desc(focused)

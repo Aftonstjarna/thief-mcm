@@ -79,6 +79,11 @@ mcm_banner.mcm_hidden {
     display: none;
 }
 
+mcm_banner.severity_ok {
+    background-color: #071408;
+    border-left: 4dp var(--button-color);
+}
+
 mcm_banner.severity_warn {
     background-color: #1a1608;
     border-left: 4dp var(--button-active-color);
@@ -95,6 +100,10 @@ mcm_banner_title {
     font-size: 18pt;
     line-height: 1.2;
     color: var(--button-active-color);
+}
+
+mcm_banner.severity_ok mcm_banner_title {
+    color: var(--button-focus-color);
 }
 
 mcm_banner.severity_error mcm_banner_title {
