@@ -208,7 +208,7 @@ registration file at `local/luamod/mcm_<your_mod>.lua`.
 
 ## Changelog
 
-### v1.5.0-beta.1
+### v1.5.0
 - Added a warning banner inside MCM when `mod_path` nears or reaches
   `Thief1Remastered.exe`'s 255-character `BuildModsList` limit (`215+` / `240+`
   chars) or already contains truncated/unresolved mod entries, naming any
