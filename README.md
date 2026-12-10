@@ -208,6 +208,12 @@ registration file at `local/luamod/mcm_<your_mod>.lua`.
 
 ## Changelog
 
+### v1.5.1
+- Fixed the left mod list sidebar compressing mod tabs vertically when many
+  mods are enabled (or when the `mod_path` banner is visible); the sidebar now
+  scrolls vertically with a scrollbar so all mod tabs keep their full height
+  and spacing.
+
 ### v1.5.0
 - Added a warning banner inside MCM when `mod_path` nears or reaches
   `Thief1Remastered.exe`'s 255-character `BuildModsList` limit (`215+` / `240+`
