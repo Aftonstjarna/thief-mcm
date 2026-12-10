@@ -132,10 +132,10 @@ mcm_body {
 
 mcm_sidebar {
     box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    gap: 12dp;
+    display: block;
+    flex-shrink: 0;
     width: 420dp;
+    height: 100%;
     padding: 16dp 18dp;
     border-right: 2dp var(--frame-inner);
     background-color: var(--panel-bg);
@@ -151,6 +151,7 @@ mcm_mod_item {
     align-items: center;
     width: 100%;
     min-height: 60dp;
+    margin-bottom: 12dp;
     padding: 12dp 18dp;
     border: 1dp var(--button-color);
     border-radius: 8dp;
@@ -158,6 +159,10 @@ mcm_mod_item {
     color: var(--button-color);
     font-size: 21pt;
     line-height: 1.2;
+}
+
+mcm_mod_item:last-child {
+    margin-bottom: 0dp;
 }
 
 mcm_mod_item:hover,
@@ -188,7 +193,7 @@ mcm_sidebar_sep {
     display: block;
     width: 100%;
     height: 1dp;
-    margin: 4dp 0dp;
+    margin: 4dp 0dp 16dp 0dp;
     background-color: var(--color);
 }
 
@@ -198,6 +203,7 @@ mcm_panels {
     box-sizing: border-box;
     display: block;
     flex-grow: 1;
+    height: 100%;
     padding: 16dp 24dp 20dp 24dp;
     background-color: var(--panel-bg);
     overflow-y: auto;
