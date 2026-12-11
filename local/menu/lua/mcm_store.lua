@@ -441,9 +441,19 @@ function mcm_store.probe_cfg_fm(doc, list)
     return true, nil
 end
 
+function mcm_store.clear_fm_mission_cfg()
+    if not (kex and kex.execute) then
+        return
+    end
+    kex.execute("unset starting_mission")
+    kex.execute("unset starting_mission_id")
+    kex.execute("unset mission_map")
+end
+
 local function switch_campaign_on_boot(campaign_name)
     pcall(function()
         thief.select_campaign(campaign_name)
+        mcm_store.clear_fm_mission_cfg()
         thief.load_campaign()
         if kex and kex.cvar_get and kex.execute then
             mcm_store.boot_applied = false

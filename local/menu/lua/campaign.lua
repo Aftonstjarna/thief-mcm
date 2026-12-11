@@ -4,6 +4,9 @@ campaign = {}
 function campaign.select(ele)
     if ele:IsClassSet("selected") then
         local fmname = ele.attributes and ele.attributes["fmname"]
+        if mcm_store and mcm_store.clear_fm_mission_cfg then
+            mcm_store.clear_fm_mission_cfg()
+        end
         thief.load_campaign()
         if mcm_store and mcm_store.on_campaign_loaded then
             mcm_store.on_campaign_loaded(fmname)
