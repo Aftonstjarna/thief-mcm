@@ -206,6 +206,10 @@ registration file at `local/luamod/mcm_<your_mod>.lua`.
 
 ## Changelog
 
+### v1.5.3
+- Fixed switching to *The Dark Project* (including via **Default Startup FM** / **Last Played**) pushing the three *Thief Gold* missions (*Thieves' Guild*, *The Mage Towers*, and *Song of the Caverns*) out of their campaign order in Mission Select.
+- Fixed apostrophes (`'`) in mod titles, descriptions, and search text displaying literally as `&apos;` in MCM menus.
+
 ### v1.5.2
 - Removed the 255-character `mod_path` warning banner and the **Always Show Mod Path Limit Banner** toggle, which are no longer needed after *Thief: The Dark Project Remastered* Hotfix #1 (`1.1.2`), and automatically clear any previously saved toggle state on load.
 - Fixed switching between Fan Missions and campaigns sometimes carrying over the previous campaign's starting mission or mission map.
