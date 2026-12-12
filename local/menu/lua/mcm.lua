@@ -190,7 +190,7 @@ function mcm.escape_xml(s)
     str = string.gsub(str, "<", "&lt;")
     str = string.gsub(str, ">", "&gt;")
     str = string.gsub(str, '"', "&quot;")
-    str = string.gsub(str, "'", "&apos;")
+    -- RmlUi does not decode &apos; (renders it literally), so leave single quotes intact.
     return str
 end
 
@@ -1336,6 +1336,7 @@ function mcm.render_ui(doc)
             s_index = { sections = {}, total_items = 0 }
             cur_section = { header_id = nil, label = "", items = {} }
             local init_q = mcm.escape_xml(mcm.search_queries[mod_def.id] or "")
+            local safe_id_lua = string.gsub(string.gsub(safe_id, "\\", "\\\\"), "'", "\\'")
             table.insert(rows,
                 '<mcm_search_bar id="mcm_search_bar_' .. safe_id .. '">'
                 .. '<input id="mcm_search_' .. safe_id .. '"'
@@ -1352,7 +1353,7 @@ function mcm.render_ui(doc)
                 .. '<mcm_search_clear id="mcm_search_clear_' .. safe_id .. '"'
                 .. ' class="mcm_hidden"'
                 .. ' mcm-mod-id="' .. safe_id .. '"'
-                .. ' onclick="mcm.clear_search(document, \'' .. safe_id .. '\', true)">Clear</mcm_search_clear>'
+                .. ' onclick="mcm.clear_search(document, \'' .. safe_id_lua .. '\', true)">Clear</mcm_search_clear>'
                 .. '</mcm_search_bar>'
             )
         end
