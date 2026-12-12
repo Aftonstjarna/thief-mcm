@@ -64,60 +64,6 @@ mcm_status {
     text-align: right;
 }
 
-mcm_banner {
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-    gap: 4dp;
-    padding: 12dp 32dp;
-    border-bottom: 2dp var(--frame-inner);
-    background-color: var(--panel-bg);
-}
-
-mcm_banner.mcm_hidden {
-    display: none;
-}
-
-mcm_banner.severity_ok {
-    background-color: #071408;
-    border-left: 4dp var(--button-color);
-}
-
-mcm_banner.severity_warn {
-    background-color: #1a1608;
-    border-left: 4dp var(--button-active-color);
-}
-
-mcm_banner.severity_error {
-    background-color: #260d0d;
-    border-left: 4dp #e05246;
-}
-
-mcm_banner_title {
-    display: block;
-    font-family: var(--font-family);
-    font-size: 18pt;
-    line-height: 1.2;
-    color: var(--button-active-color);
-}
-
-mcm_banner.severity_ok mcm_banner_title {
-    color: var(--button-focus-color);
-}
-
-mcm_banner.severity_error mcm_banner_title {
-    color: #ff8278;
-}
-
-mcm_banner_detail {
-    display: block;
-    font-family: var(--alt-font-family);
-    font-size: 15pt;
-    color: var(--color);
-    line-height: 1.25;
-}
-
 mcm_body {
     display: flex;
     flex-direction: row;

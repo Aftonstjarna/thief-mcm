@@ -30,9 +30,7 @@ install individually.
   texture/lightmap filtering & mipmaps, classic model detail, fog/weather/sky/bloom
   tweaks, `slowframe` min frame time, physics rate, jump speed boost, enhanced
   mantling, rope lengths, corpse physics, AI body tracing, creep keybinds
-  (hold/toggle, forward/backwards), console edit
-  keybind, and a built-in warning banner when `mod_path` nears the engine's
-  255-character limit or contains truncated mod entries.
+  (hold/toggle, forward/backwards), and console edit keybind.
 
 ### Pre-configured External Mods (Installed Separately)
 

@@ -22,10 +22,6 @@
                     <mcm_active_mod id="mcm_active_title"></mcm_active_mod>
                     <mcm_status id="mcm_status"></mcm_status>
                 </mcm_header>
-                <mcm_banner id="mcm_modpath_banner" class="mcm_hidden">
-                    <mcm_banner_title id="mcm_modpath_title"></mcm_banner_title>
-                    <mcm_banner_detail id="mcm_modpath_detail"></mcm_banner_detail>
-                </mcm_banner>
                 <mcm_body>
                     <mcm_sidebar id="mcm_sidebar"></mcm_sidebar>
                     <mcm_panels id="mcm_panels"></mcm_panels>

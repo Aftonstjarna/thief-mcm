@@ -300,14 +300,6 @@ mcm_registry.register({
             non_cfg = true,
             desc = "Show config/bind filenames in section headers and the active config line in the footer."
         },
-        {
-            type = "bool",
-            var = "mcm_show_modpath_status",
-            label = "Always Show Mod Path Limit Banner",
-            default = 0,
-            non_cfg = true,
-            desc = "Always display the 255-character mod_path usage banner at the top of MCM even when below the warning threshold."
-        },
 
         { type = "header", label = "UI Scaling (cam_user.cfg)" },
         {

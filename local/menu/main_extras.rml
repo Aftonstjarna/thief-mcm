@@ -6,6 +6,13 @@
         <script src="lua/main.lua"></script>
         <link type="text/rcss" href="rcss/modmenu.rcss" />
         <script src="lua/modscript.lua"></script>
+        <style>
+        @media (theme: console) {
+            main_link.hide_console {
+                display: none;
+            }
+        }
+        </style>
     </head>
     <body template="menu"
           shock2-ambient="main"

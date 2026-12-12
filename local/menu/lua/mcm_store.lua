@@ -16,8 +16,7 @@ mcm_store = mcm_store or {
     NON_CFG_VARS = {
         mcm_default_fm = true,
         mcm_last_fm = true,
-        mcm_show_cfg_details = true,
-        mcm_show_modpath_status = true
+        mcm_show_cfg_details = true
     }
 }
 mcm_store.fm_boot_applied = (mcm_store.fm_boot_applied == true)
@@ -25,7 +24,6 @@ mcm_store.NON_CFG_VARS = mcm_store.NON_CFG_VARS or {}
 mcm_store.NON_CFG_VARS.mcm_default_fm = true
 mcm_store.NON_CFG_VARS.mcm_last_fm = true
 mcm_store.NON_CFG_VARS.mcm_show_cfg_details = true
-mcm_store.NON_CFG_VARS.mcm_show_modpath_status = true
 
 function mcm_store.encode_token(str)
     local s = tostring(str or "")
@@ -106,24 +104,6 @@ function mcm_store.set_show_cfg_details(enabled)
     return mcm_store.flush()
 end
 
-function mcm_store.get_show_modpath_status()
-    if not mcm_store.loaded then
-        mcm_store.load()
-    end
-    return mcm_store.overrides["mcm_show_modpath_status"] == "1"
-end
-
-function mcm_store.set_show_modpath_status(enabled)
-    if not mcm_store.loaded then
-        mcm_store.load()
-    end
-    if enabled then
-        return mcm_store.set("mcm_show_modpath_status", "1")
-    end
-    mcm_store.overrides["mcm_show_modpath_status"] = nil
-    return mcm_store.flush()
-end
-
 function mcm_store.is_valid_var(name)
     return type(name) == "string" and string.match(name, "^[A-Za-z0-9_]+$") ~= nil
 end
@@ -194,6 +174,7 @@ function mcm_store.load()
         end
     end
     mcm_store.overrides = mcm_store.parse(raw)
+    mcm_store.overrides["mcm_show_modpath_status"] = nil
     mcm_store.loaded = true
     return mcm_store.overrides
 end
