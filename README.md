@@ -206,6 +206,11 @@ registration file at `local/luamod/mcm_<your_mod>.lua`.
 
 ## Changelog
 
+### v1.5.2
+- Removed the 255-character `mod_path` warning banner and the **Always Show Mod Path Limit Banner** toggle, which are no longer needed after *Thief: The Dark Project Remastered* Hotfix #1 (`1.1.2`), and automatically clear any previously saved toggle state on load.
+- Fixed switching between Fan Missions and campaigns sometimes carrying over the previous campaign's starting mission or mission map.
+- Synced `local/menu/main_extras.rml` with the `1.1.2` base menu template.
+
 ### v1.5.1
 - Fixed the left mod list sidebar compressing mod tabs vertically when many
   mods are enabled (or when the `mod_path` banner is visible); the sidebar now
