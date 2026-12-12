@@ -422,13 +422,15 @@ function mcm_store.probe_cfg_fm(doc, list)
     return true, nil
 end
 
+local BASE_MISSION_MAP = "1 2 3 4 5 15 6 7 16 9 17 10 11 12 13 14 18"
+
 function mcm_store.clear_fm_mission_cfg()
     if not (kex and kex.execute) then
         return
     end
     kex.execute("unset starting_mission")
     kex.execute("unset starting_mission_id")
-    kex.execute("unset mission_map")
+    kex.execute("set mission_map " .. BASE_MISSION_MAP)
 end
 
 local function switch_campaign_on_boot(campaign_name)
