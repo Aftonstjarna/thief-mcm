@@ -20,10 +20,18 @@ mcm_store = mcm_store or {
     }
 }
 mcm_store.fm_boot_applied = (mcm_store.fm_boot_applied == true)
+if mcm_store.vmm_standalone then
+    mcm_store.vmm_standalone = nil
+    mcm_store.loaded = false
+    mcm_store.boot_applied = (mcm_store.boot_applied == true)
+end
 mcm_store.NON_CFG_VARS = mcm_store.NON_CFG_VARS or {}
 mcm_store.NON_CFG_VARS.mcm_default_fm = true
 mcm_store.NON_CFG_VARS.mcm_last_fm = true
 mcm_store.NON_CFG_VARS.mcm_show_cfg_details = true
+mcm_store.NON_CFG_VARS["vmm_profiles_v1"] = true
+mcm_store.pre_campaign_hooks = mcm_store.pre_campaign_hooks or {}
+mcm_store.post_campaign_hooks = mcm_store.post_campaign_hooks or {}
 
 function mcm_store.encode_token(str)
     local s = tostring(str or "")
@@ -106,6 +114,25 @@ end
 
 function mcm_store.is_valid_var(name)
     return type(name) == "string" and string.match(name, "^[A-Za-z0-9_]+$") ~= nil
+end
+
+function mcm_store.is_non_cfg_var(name)
+    if type(name) ~= "string" then
+        return false
+    end
+    if mcm_store.NON_CFG_VARS and mcm_store.NON_CFG_VARS[name] then
+        return true
+    end
+    return string.sub(name, 1, 4) == "vmm_"
+end
+
+function mcm_store.register_non_cfg_var(name)
+    if not mcm_store.is_valid_var(name) then
+        return false
+    end
+    mcm_store.NON_CFG_VARS = mcm_store.NON_CFG_VARS or {}
+    mcm_store.NON_CFG_VARS[name] = true
+    return true
 end
 
 function mcm_store.is_valid_val(val)
@@ -194,7 +221,7 @@ function mcm_store.apply_all()
     end
     table.sort(keys)
     for _, k in ipairs(keys) do
-        if not (mcm_store.NON_CFG_VARS and mcm_store.NON_CFG_VARS[k]) then
+        if not mcm_store.is_non_cfg_var(k) then
             local val = mcm_store.overrides[k]
             if val == false then
                 kex.execute("unset " .. k)
@@ -433,12 +460,55 @@ function mcm_store.clear_fm_mission_cfg()
     kex.execute("set mission_map " .. BASE_MISSION_MAP)
 end
 
-local function switch_campaign_on_boot(campaign_name)
+local function register_campaign_hook(list, id, fn)
+    if type(id) ~= "string" or id == "" or type(fn) ~= "function" then
+        return false
+    end
+    for _, entry in ipairs(list) do
+        if entry.id == id then
+            entry.fn = fn
+            return true
+        end
+    end
+    table.insert(list, { id = id, fn = fn })
+    return true
+end
+
+local function run_campaign_hooks(list, label, doc, fmname, source)
+    for _, entry in ipairs(list or {}) do
+        if type(entry.fn) == "function" then
+            local ok, err = pcall(entry.fn, doc, fmname, source)
+            if not ok then
+                pcall(print, "[MCM] " .. label .. " hook '" .. tostring(entry.id) .. "' failed: " .. tostring(err))
+            end
+        end
+    end
+end
+
+function mcm_store.register_pre_campaign_hook(id, fn)
+    return register_campaign_hook(mcm_store.pre_campaign_hooks, id, fn)
+end
+
+function mcm_store.register_post_campaign_hook(id, fn)
+    return register_campaign_hook(mcm_store.post_campaign_hooks, id, fn)
+end
+
+function mcm_store.run_pre_campaign_hooks(doc, fmname, source)
+    run_campaign_hooks(mcm_store.pre_campaign_hooks, "pre-campaign", doc, fmname, source)
+end
+
+function mcm_store.run_post_campaign_hooks(doc, fmname, source)
+    run_campaign_hooks(mcm_store.post_campaign_hooks, "post-campaign", doc, fmname, source)
+end
+
+local function switch_campaign_on_boot(doc, campaign_name)
     pcall(function()
         thief.select_campaign(campaign_name)
+        mcm_store.run_pre_campaign_hooks(doc, campaign_name, "boot")
         mcm_store.clear_fm_mission_cfg()
         thief.load_campaign()
-        if kex and kex.cvar_get and kex.execute then
+        mcm_store.run_post_campaign_hooks(doc, campaign_name, "boot")
+        if kex and kex.cvar_get and kex.execute and not (thief and thief._mcm_load_campaign_wrapped) then
             mcm_store.boot_applied = false
             mcm_store.boot_apply()
         end
@@ -453,7 +523,7 @@ function mcm_store.on_campaign_loaded(fmname)
         mcm_store.set_last_fm(fmname)
         pcall(print, "[MCM] Saved Last Played FM: " .. fmname)
     end
-    if kex and kex.cvar_get and kex.execute then
+    if kex and kex.cvar_get and kex.execute and not (thief and thief._mcm_load_campaign_wrapped) then
         mcm_store.boot_applied = false
         mcm_store.boot_apply()
     end
@@ -486,7 +556,7 @@ function mcm_store.apply_default_fm_on_boot(doc)
         local _, cfg_fm = mcm_store.probe_cfg_fm(doc, list)
         if cfg_fm ~= nil and mcm_store.is_workshop_fm(cfg_fm.name) then
             pcall(print, "[MCM] Last Played Workshop FM: mounting " .. cfg_fm.name)
-            switch_campaign_on_boot(cfg_fm.name)
+            switch_campaign_on_boot(doc, cfg_fm.name)
         end
         return
     end
@@ -523,11 +593,24 @@ function mcm_store.apply_default_fm_on_boot(doc)
     end
 
     pcall(print, "[MCM] " .. mode_label .. ": loading " .. matched.name)
-    switch_campaign_on_boot(matched.name)
+    switch_campaign_on_boot(doc, matched.name)
 end
 
 if kex and kex.cvar_get and kex.execute then
     mcm_store.boot_apply()
+end
+
+if thief ~= nil and type(thief.load_campaign) == "function" and not thief._mcm_load_campaign_wrapped then
+    local orig_load_campaign = thief.load_campaign
+    thief._mcm_load_campaign_wrapped = true
+    thief.load_campaign = function(...)
+        local res = { orig_load_campaign(...) }
+        if kex and kex.cvar_get and kex.execute then
+            mcm_store.boot_applied = true
+            pcall(mcm_store.apply_all)
+        end
+        return (table.unpack or unpack)(res)
+    end
 end
 
 if main ~= nil and type(main.on_show) == "function" and not main._mcm_fm_wrapped then

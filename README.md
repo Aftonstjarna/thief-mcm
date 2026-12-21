@@ -29,8 +29,9 @@ install individually.
   with **Hide Crosshair with HUD** option, subtitle font/sizing,
   texture/lightmap filtering & mipmaps, classic model detail, fog/weather/sky/bloom
   tweaks, `slowframe` min frame time, physics rate, jump speed boost, enhanced
-  mantling, rope lengths, corpse physics, AI body tracing, creep keybinds
-  (hold/toggle, forward/backwards), and console edit keybind.
+  mantling, rope lengths, corpse physics, AI body tracing, walk/run/creep
+  movement keybinds (Thief 2-style walk forward, run hold/toggle, creep
+  hold/toggle and forward/backwards), and console edit keybind.
 
 ### Pre-configured External Mods (Installed Separately)
 
@@ -207,6 +208,8 @@ registration file at `local/luamod/mcm_<your_mod>.lua`.
 ## Changelog
 
 ### v1.5.3
+- Added optional Thief 2-style **Walk Forward** (`+walk`), **Run (Hold)** (`+runon`), and **Run (Toggle)** (`runon`) binds under **Engine Tweaks** → **Movement Keybinds**.
+- Added built-in compatibility with **VIP Mod Manager Integrated (VMMi)** and external campaign loaders: preserves `vmm_*` profile metadata in shared `kexengine.cfg` storage, adds pre/post campaign-load hooks in `campaign.lua` and `mcm_store.lua`, and re-applies saved `cam_user.cfg` tweaks after external campaign reloads.
 - Fixed switching to *The Dark Project* (including via **Default Startup FM** / **Last Played**) pushing the three *Thief Gold* missions (*Thieves' Guild*, *The Mage Towers*, and *Song of the Caverns*) out of their campaign order in Mission Select.
 - Fixed apostrophes (`'`) in mod titles, descriptions, and search text displaying literally as `&apos;` in MCM menus.
 
