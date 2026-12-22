@@ -70,11 +70,11 @@ the matching `.kpf` mod is installed and enabled in **Extras** → **Mods**:
 2. Extract `ae-mcm-<version>.zip` directly into `$GAME_DIR/` so
    `mods/ae-mcm.kpf` goes into `$GAME_DIR/mods/` and `local/menu/...`
    goes into `$GAME_DIR/local/menu/`.
-3. **Add the `-local` launch option in Steam** (required so the game loads the
-   menu files in `local/`):
-   - In Steam, right-click **Thief: The Dark Project Remastered** → **Properties**
-     → **General** → **Launch Options** and add `-local`.
-   - *(If launching outside Steam, pass `-local` to `Thief1Remastered.exe`.)*
+3. **Add the `-local` launch option** (required so the game loads the menu files in `local/`):
+   - **Steam:** Right-click **Thief: The Dark Project Remastered** → **Properties** → **General** → **Launch Options** and add `-local`.
+   - **GOG Galaxy:** Select the game → **Configure** (slider icon) → enable **Custom executables / arguments** → add `-local` to **Arguments** on `Thief1Remastered.exe`.
+   - **Standalone GOG (Windows shortcut):** Right-click `Launch Thief - The Dark Project Remastered` → **Properties** → append `-local` to **Target** (outside the closing quote, e.g. `"...\Thief1Remastered.exe" -local`).
+   - **Heroic (Linux / SteamOS):** Open game **Settings** → **Advanced** → add `-local` under **Game Arguments**.
 4. Launch the game, open **Extras** → **Mods**, enable **Mod Configuration
    Menu (MCM)**, and click **Apply** *(required for the bundled Toggle HUD
    hotkey; optional if you only use the config menu)*.
